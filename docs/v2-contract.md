@@ -12,7 +12,7 @@ Phones: send `normalized_phone` = Egyptian local form `01XXXXXXXXX`.
 | `GET /lookups/governorates` | | `[{id, name}]` |
 | `GET /lookups/areas?governorate_id=` | | `[{id, name}]` |
 | `POST /customers/link` | `{app_user_id, normalized_phone, name?, governorate_id, area_id, address}` | `{cust_code, existed: bool}`. Existing CRM customer by phone → returns it unchanged. Otherwise v2 creates an app-only customer (hidden from everyone without `app_orders`). |
-| `POST /orders` | `{app_user_id, cust_code, tier, payment_method, profile_snapshot}` | `{order_code, amount, payment_url, needs_manual_items: bool}`. v2 runs its rules engine on `profile_snapshot` + tier, creates the order tagged "app" + tier, awaiting payment, visible only to `app_orders`. `payment_url`: v2 payment link (`/pay/<token>`) for vodafone_cash/instapay, or Fawaterk invoice URL for `fawaterk`. |
+| `POST /orders` | `{app_user_id, cust_code, tier, payment_method, profile_snapshot, idempotency_key}` | `{order_code, amount, payment_url, needs_manual_items: bool}`. v2 runs its rules engine on `profile_snapshot` + tier, creates the order tagged "app" + tier, awaiting payment, visible only to `app_orders`. Same `idempotency_key` (the app subscription id) → the existing order is returned. `payment_url` is absolute: v2 payment link (`.../pay/<token>`) for vodafone_cash/instapay, or Fawaterk invoice URL for `fawaterk`. |
 | `GET /orders/{order_code}` | | `{order_code, paid: bool, paid_at, delivery_state, items:[{product_name, quantity}]}` |
 | `GET /customers/{cust_code}/active-plan?app_user_id=` | | `{items:[{item_key, product_name, instructions, dose, time_slots:[\"08:00\", ...]}], orders:[{order_code, starts_at, ends_at}]}` — union of products of every paid order whose 30 days are not over. |
 
@@ -23,10 +23,13 @@ Phones: send `normalized_phone` = Egyptian local form `01XXXXXXXXX`.
 | type | data |
 |---|---|
 | `order.paid` | `{order_code, paid_at}` |
-| `order.status` | `{order_code, delivery_state}` |
+| `order.status` | `{order_code, delivery_state}`: `pending_revision`, `ready_to_print`, `in_delivery`, `delivered`, `returned`, `return_received` (the customer is notified on `in_delivery` and `delivered`) |
+| `order.cancelled` | `{order_code}` → the app subscription is marked cancelled |
 | `request.answered` | `{request_id}` |
 | `chat.staff_message` | `{app_user_id, message_id}` |
 
 ## Shared tables
 
 v2 staff screens (permission `app_orders`, `app_cal`) read and write these `app_*` tables directly in the shared MySQL: `app_requests` (reply), `app_chat_messages` (staff messages), `app_weekly_followups`, `app_profile_versions` (view, diff, revert by inserting a new version with `source='crm'`), `app_foods`, `app_meal_alternatives`. The app server never touches CRM tables.
+
+Deleted accounts: `app_users.is_deleted = 1`, phone columns hold placeholders and personal `app_*` rows are removed. Staff screens should treat such users as gone.

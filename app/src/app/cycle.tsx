@@ -5,7 +5,7 @@ import { cycleApi } from '../api/endpoints';
 import { keys, useMe } from '../api/hooks';
 import type { CycleProfile } from '../api/types';
 import { TierGate } from '../components/Upgrade';
-import { Button, Card, Chips, ErrorText, Input, QueryState, Screen, Txt } from '../components/ui';
+import { Button, Card, Caution, Chips, ErrorText, Input, QueryState, Screen, Txt } from '../components/ui';
 import { dayString, formatDate, inRange, parseNumber, toAsciiDigits } from '../utils/format';
 
 export default function CycleScreen() {
@@ -50,6 +50,7 @@ function Cycle() {
       <Card>
         <Txt variant="title">وضعك النهارده</Txt>
         {!insight.data ? <QueryState query={insight} /> : <Txt>{insight.data.text}</Txt>}
+        <Caution note={insight.data?.caution_note} />
       </Card>
       <Card>
         <Txt>أول يوم في آخر دورة: {formatDate(profile.data.last_period_start)}</Txt>

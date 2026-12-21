@@ -13,15 +13,15 @@ from .models import Subscription, User
 ORDER = ["free", "pro", "plus", "vip"]
 SUBSCRIPTION_DAYS = 30
 REQUEST_LIMIT_WINDOW = timedelta(days=7)
-# Requests per rolling window. plus/vip "include everything" in pro, so they inherit its limit.
-REQUEST_LIMITS = {"pro": 1, "plus": 1, "vip": 1}
+# Requests per rolling window. Tiers not listed (plus/vip, which have chat) are unlimited.
+REQUEST_LIMITS = {"pro": 1}
 
 _OWN_FEATURES = {
     "free": ["بياناتك الصحية ومزامنة الصحة", "بدائل الوجبات", "متابعة المياه والخطوات", "الوزن الأسبوعي",
              "حاسبة السعرات ودليل سعرات الأكل", "حاسبة الوزن المثالي واحتياجك اليومي", "عروض الترقية"],
     "pro": ["متابعة الدورة وعلاقتها باحتباس المياه (للسيدات)", "خطة اليوم والجرعات", "المتابعة الأسبوعية",
             "طلب أو شكوى أو استفسار (مرة كل ٧ أيام، والرد خلال ٢٤ ساعة)"],
-    "plus": ["شات مع الدعم"],
+    "plus": ["شات مع الدعم", "طلبات وشكاوى من غير حد"],
     "vip": ["طرد أكبر"],
 }
 NAMES = {"free": "المجانية", "pro": "برو", "plus": "بلس", "vip": "VIP"}

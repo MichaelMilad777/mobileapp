@@ -6,6 +6,7 @@ import { profileApi } from '../api/endpoints';
 import { keys, useMe } from '../api/hooks';
 import type { Gender, MaritalStatus, Profile } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { LegalLinks } from '../components/LegalLinks';
 import { Button, Card, Checkbox, Chips, ErrorText, Input, Picker, QueryState, Screen, Txt } from '../components/ui';
 import { inRange, parseNumber } from '../utils/format';
 
@@ -89,7 +90,6 @@ function Wizard({ initial }: { initial: Profile | null }) {
         area_id: area!,
         address: address.trim(),
         health_consent: consent,
-        health_consent_at: initial?.health_consent_at ?? new Date().toISOString(),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.me });
@@ -188,6 +188,7 @@ function Wizard({ initial }: { initial: Profile | null }) {
           />
           <Input label="العنوان بالتفصيل" value={address} onChangeText={setAddress} multiline maxLength={500} />
           <Checkbox checked={consent} onChange={setConsent} label="أوافق على حفظ بياناتي الصحية واستخدامها لتحديد الخدمة المناسبة ليا." />
+          <LegalLinks />
         </>
       ) : null}
 
@@ -198,7 +199,13 @@ function Wizard({ initial }: { initial: Profile | null }) {
         <Button title="حفظ" onPress={() => save.mutate()} disabled={!stepValid} loading={save.isPending} />
       )}
       {step > 0 ? <Button title="السابق" kind="secondary" onPress={() => setStep(step - 1)} /> : null}
-      {!initial && step === 0 ? <Button title="تسجيل خروج" kind="plain" onPress={() => void signOut()} /> : null}
+      {!initial && step === 0 ? (
+        <>
+          <Button title="تسجيل خروج" kind="plain" onPress={() => void signOut()} />
+          {/* The tabs (and حسابي) are not reachable before the first save. */}
+          <Button title="حذف الحساب" kind="plain" onPress={() => router.push('/delete-account')} />
+        </>
+      ) : null}
     </Screen>
   );
 }

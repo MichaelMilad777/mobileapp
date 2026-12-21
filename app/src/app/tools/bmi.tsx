@@ -6,9 +6,6 @@ import { useMe } from '../../api/hooks';
 import { Button, Card, Caution, ErrorText, Input, Row, Screen, Stat, Txt } from '../../components/ui';
 import { inRange, parseNumber, round1 } from '../../utils/format';
 
-const category = (bmi: number) =>
-  bmi < 18.5 ? 'أقل من الطبيعي' : bmi < 25 ? 'وزن طبيعي' : bmi < 30 ? 'وزن زائد' : 'سمنة';
-
 export default function BmiCalculator() {
   const profile = useMe().data?.profile;
   const [weight, setWeight] = useState(profile ? String(profile.weight_kg) : '');
@@ -42,12 +39,12 @@ export default function BmiCalculator() {
       {calc.data ? (
         <Card>
           <Row>
-            <Stat label="مؤشر كتلة الجسم" value={round1(calc.data.bmi.bmi)} unit={category(calc.data.bmi.bmi)} />
+            <Stat label="مؤشر كتلة الجسم" value={round1(calc.data.bmi.bmi)} unit={calc.data.bmi.category} />
           </Row>
           <Txt>
             الوزن المناسب لطولك: من {round1(calc.data.ideal.min_kg)} لحد {round1(calc.data.ideal.max_kg)} كيلو
           </Txt>
-          {calc.data.ideal.devine_kg != null ? <Txt variant="small">وزن مرجعي (معادلة Devine): {round1(calc.data.ideal.devine_kg)} كيلو</Txt> : null}
+          <Txt variant="small">وزن مرجعي (معادلة Devine): {round1(calc.data.ideal.devine_kg)} كيلو</Txt>
           <Caution note={calc.data.bmi.caution_note ?? calc.data.ideal.caution_note} />
         </Card>
       ) : null}

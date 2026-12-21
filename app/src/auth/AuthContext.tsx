@@ -5,15 +5,24 @@ import { setSessionExpiredHandler } from '../api/client';
 import { authApi } from '../api/endpoints';
 import { pendingModalStore } from '../api/pendingModal';
 import { getTokens, setTokens } from '../api/tokens';
-import type { TokenPair } from '../api/types';
-import { disconnectHealth } from '../services/health';
+import type { TokenPair, VerifyResponse } from '../api/types';
+import { claimDevice, clearLocalUserData } from '../services/localUser';
+import { getPushToken } from '../services/push';
 
 type Status = 'loading' | 'signedIn' | 'signedOut';
 
 interface Auth {
   status: Status;
-  signIn: (tokens: TokenPair) => Promise<void>;
+  signIn: (result: VerifyResponse) => Promise<void>;
   signOut: () => Promise<void>;
+  /** After the server deleted the account: nothing left to revoke, only local state to drop. */
+  forgetAccount: () => Promise<void>;
+}
+
+/** Revokes the refresh token and unregisters this device's push token. Best effort. */
+async function revoke(tokens: TokenPair | null): Promise<void> {
+  if (!tokens) return;
+  await authApi.logout(tokens.refresh_token, await getPushToken()).catch(() => {});
 }
 
 const AuthContext = createContext<Auth | null>(null);
@@ -29,24 +38,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   useEffect(() => {
-    setSessionExpiredHandler(reset);
+    setSessionExpiredHandler((expired) => {
+      void revoke(expired);
+      reset();
+    });
     getTokens().then((t) => setStatus(t ? 'signedIn' : 'signedOut'));
   }, [reset]);
 
   const value = useMemo<Auth>(
     () => ({
       status,
-      async signIn(tokens) {
+      async signIn(result) {
         queryClient.clear();
-        await setTokens(tokens);
+        pendingModalStore.set(null);
+        await claimDevice(result.user.id);
+        await setTokens(result);
         setStatus('signedIn');
       },
       async signOut() {
-        const tokens = await getTokens();
-        if (tokens) await authApi.logout(tokens.refresh_token).catch(() => {});
+        await revoke(await getTokens());
         await setTokens(null);
-        // The next account on this device must opt in to health sync itself.
-        await disconnectHealth().catch(() => {});
+        await clearLocalUserData();
+        reset();
+      },
+      async forgetAccount() {
+        await setTokens(null);
+        await clearLocalUserData();
         reset();
       },
     }),

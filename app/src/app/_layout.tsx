@@ -86,6 +86,7 @@ function Navigation() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="profile-wizard" options={{ title: 'بياناتك' }} />
           <Stack.Screen name="history" options={{ title: 'سجل بياناتي' }} />
+          <Stack.Screen name="delete-account" options={{ title: 'حذف الحساب' }} />
           <Stack.Screen name="subscription" options={{ title: 'اشتراكي' }} />
           <Stack.Screen name="checkout" options={{ title: 'الدفع' }} />
           <Stack.Screen name="plan" options={{ title: 'نظام اليوم' }} />

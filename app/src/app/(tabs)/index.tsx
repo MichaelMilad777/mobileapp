@@ -13,7 +13,7 @@ import { dayString, round1 } from '../../utils/format';
 export default function Home() {
   const me = useMe();
   const summary = useQuery({ queryKey: keys.summary, queryFn: trackingApi.summary });
-  const tier = me.data?.effective_tier ?? 'free';
+  const tier = me.data?.tier ?? 'free';
   const paid = hasTier(tier, 'pro');
   const plan = useQuery({ queryKey: [...keys.plan, dayString()], queryFn: planApi.today, enabled: paid });
   const [upgrade, setUpgrade] = useState(false);
@@ -39,12 +39,12 @@ export default function Home() {
           <Card onPress={() => router.push('/tracking')}>
             <Txt variant="title">⚖️ وزنك</Txt>
             <Row>
-              <Stat label="آخر وزن" value={summary.data.last_weight_kg ?? '—'} unit="كيلو" />
+              <Stat label="آخر وزن" value={summary.data.last_weight?.weight_kg ?? '—'} unit="كيلو" />
               <Stat label="مؤشر الكتلة" value={summary.data.bmi != null ? round1(summary.data.bmi) : '—'} unit="BMI" />
             </Row>
           </Card>
-          <WaterCard ml={summary.data.water_ml} />
-          <StepsCard steps={summary.data.steps} />
+          <WaterCard ml={summary.data.water_today_ml} />
+          <StepsCard steps={summary.data.steps_today} />
         </>
       )}
 

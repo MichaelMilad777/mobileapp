@@ -32,7 +32,7 @@ async def current_user(
     if credentials:
         user_id = security.read_access_token(request.app.state.settings.jwt_secret, credentials.credentials)
     user = await db.get(User, user_id) if user_id else None
-    if user is None:
+    if user is None or user.is_deleted:
         raise AppError(401, "سجّل الدخول من جديد.")
     if user.is_blocked:
         raise AppError(403, "الحساب ده موقوف. تواصل مع الدعم.")

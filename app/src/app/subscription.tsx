@@ -26,7 +26,7 @@ export default function SubscriptionScreen() {
         void subs.refetch();
       }}
     >
-      <Txt variant="title">باقتك الحالية: {TIER_NAMES[me.data?.effective_tier ?? 'free']}</Txt>
+      <Txt variant="title">باقتك الحالية: {TIER_NAMES[me.data?.tier ?? 'free']}</Txt>
       <Txt variant="small">الاشتراك شهر ومش بيتجدد تلقائي.</Txt>
       <TierList onChoose={(tier) => router.push({ pathname: '/checkout', params: { tier } })} />
 

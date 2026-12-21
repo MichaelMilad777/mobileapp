@@ -7,7 +7,7 @@ from sqlalchemy import select
 from .. import clock, notifications
 from ..config import get_settings
 from ..db import make_engine, make_sessionmaker
-from ..models import Subscription
+from ..models import Subscription, User
 from ..push import make_pusher
 
 log = logging.getLogger("app.jobs")
@@ -36,7 +36,8 @@ async def run(sessionmaker, pusher) -> dict:
         rows = (await db.execute(select(
             Subscription.id, Subscription.user_id, Subscription.ends_at
         ).where(Subscription.status == "active").order_by(Subscription.ends_at, Subscription.id))).all()
-        latest = {r.user_id: r for r in rows if r.ends_at > now}
+        deleted = set(await db.scalars(select(User.id).where(User.is_deleted.is_(True))))
+        latest = {r.user_id: r for r in rows if r.ends_at > now and r.user_id not in deleted}
         expired = [r for r in rows if r.ends_at <= now]
         sent = 0
         for row in latest.values():
@@ -50,7 +51,7 @@ async def run(sessionmaker, pusher) -> dict:
 
         newest_expired = {r.user_id: r for r in expired}
         for user_id, row in newest_expired.items():
-            if user_id not in latest:  # still covered by another subscription: no "expired" modal
+            if user_id not in latest and user_id not in deleted:  # still covered by another subscription: no "expired" modal
                 await notifications.mark(db, user_id, notifications.MODAL_EXPIRED, str(row.id))
         for row in expired:
             sub = await db.get(Subscription, row.id)

@@ -22,17 +22,23 @@ export function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : 'حصلت مشكلة غير متوقعة، جرّب تاني.';
 }
 
-let onSessionExpired: () => void = () => {};
-export function setSessionExpiredHandler(handler: () => void): void {
+let onSessionExpired: (expired: TokenPair | null) => void = () => {};
+export function setSessionExpiredHandler(handler: (expired: TokenPair | null) => void): void {
   onSessionExpired = handler;
 }
 
-async function send(path: string, method: string, body: unknown, accessToken?: string): Promise<Response> {
+async function send(
+  path: string,
+  method: string,
+  body: unknown,
+  accessToken?: string,
+  extra?: Record<string, string>,
+): Promise<Response> {
   if (!API_ORIGIN) throw new ApiError('عنوان السيرفر مش متظبط في التطبيق.', 0);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { ...extra, Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     return await fetch(`${BASE}${path}`, {
@@ -54,9 +60,6 @@ async function toError(res: Response): Promise<ApiError> {
     const data = (await res.json()) as { detail?: unknown };
     if (typeof data.detail === 'string') {
       message = data.detail;
-    } else if (data.detail && !Array.isArray(data.detail)) {
-      const m = (data.detail as { message?: unknown }).message;
-      if (typeof m === 'string') message = m;
     }
   } catch {
     // body was not JSON
@@ -93,20 +96,25 @@ function refresh(): Promise<TokenPair | null> {
 
 export async function api<T>(
   path: string,
-  options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown; auth?: boolean } = {},
+  options: {
+    method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+    body?: unknown;
+    auth?: boolean;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<T> {
-  const { method = 'GET', body, auth = true } = options;
+  const { method = 'GET', body, auth = true, headers } = options;
   const tokens = auth ? await getTokens() : null;
-  let res = await send(path, method, body, tokens?.access_token);
+  let res = await send(path, method, body, tokens?.access_token, headers);
 
   if (res.status === 401 && auth) {
     const current = await getTokens();
     // Another request may already have refreshed while this one was in flight.
     const next = current && current.access_token !== tokens?.access_token ? current : await refresh();
-    if (next) res = await send(path, method, body, next.access_token);
+    if (next) res = await send(path, method, body, next.access_token, headers);
     if (!next || res.status === 401) {
       await setTokens(null);
-      onSessionExpired();
+      onSessionExpired(next ?? current);
       throw new ApiError('انتهت الجلسة، سجّل دخولك تاني.', 401);
     }
   }

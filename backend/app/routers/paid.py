@@ -124,10 +124,12 @@ async def add_request(body: RequestIn, user: User = Depends(current_user), tier:
     await db.commit()
     await lock_user(db, user.id)
     now = clock.now()
-    used = await db.scalar(select(func.count()).select_from(SupportRequest).where(
-        SupportRequest.user_id == user.id, SupportRequest.created_at > now - tiers.REQUEST_LIMIT_WINDOW))
-    if used >= tiers.REQUEST_LIMITS[tier]:
-        raise AppError(429, "تقدر تبعت طلب أو شكوى أو استفسار مرة واحدة كل ٧ أيام.")
+    limit = tiers.REQUEST_LIMITS.get(tier)
+    if limit is not None:
+        used = await db.scalar(select(func.count()).select_from(SupportRequest).where(
+            SupportRequest.user_id == user.id, SupportRequest.created_at > now - tiers.REQUEST_LIMIT_WINDOW))
+        if used >= limit:
+            raise AppError(429, "تقدر تبعت طلب أو شكوى أو استفسار مرة واحدة كل ٧ أيام.")
     row = SupportRequest(user_id=user.id, kind=body.kind, body=body.body, created_at=now)
     db.add(row)
     await db.commit()

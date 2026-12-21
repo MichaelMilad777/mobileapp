@@ -12,7 +12,9 @@ class Settings(BaseSettings):
     v2_base_url: str = "http://127.0.0.1:8000"
     v2_service_token: str = ""
     v2_webhook_token: str = ""
-    public_pay_base_url: str = ""
+    public_pay_base_url: str = ""  # fallback only: v2 sends absolute payment URLs
+    privacy_policy_url: str = ""
+    terms_url: str = ""
     v2_fake: bool = False
     otp_dev_echo: bool = False
     push_enabled: bool | None = None

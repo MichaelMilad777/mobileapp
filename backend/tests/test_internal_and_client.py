@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 
@@ -39,6 +41,9 @@ async def test_v2_client_requests():
 
     v2 = V2Client("http://127.0.0.1:8000/", "svc", transport=httpx.MockTransport(handler))
     await v2.send_otp("01012345678", "123456")
+    with pytest.raises(V2Error):
+        await v2.create_app_order({"tier": "pro"}, idempotency_key="7")
+    assert json.loads(seen.pop().content) == {"tier": "pro", "idempotency_key": "7"}
     await v2.active_plan("C 1", 5)
     with pytest.raises(V2Error):
         await v2.governorates()

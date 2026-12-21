@@ -20,8 +20,8 @@ export default function Meals() {
         .map((m) => (
           <Card key={m.id}>
             <Txt variant="title">{m.item_name_ar}</Txt>
-            <Txt variant="small">{m.portion_desc}</Txt>
-            <Txt>{m.calories} سعر</Txt>
+            {m.portion_desc ? <Txt variant="small">{m.portion_desc}</Txt> : null}
+            {m.calories != null ? <Txt>{m.calories} سعر</Txt> : null}
           </Card>
         ))}
     </Screen>

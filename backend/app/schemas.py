@@ -13,6 +13,7 @@ class PhoneIn(BaseModel):
 
 class OtpVerifyIn(PhoneIn):
     code: str = Field(max_length=10)
+    purpose: Literal["login", "delete_account"] = "login"
 
 
 class RefreshIn(BaseModel):

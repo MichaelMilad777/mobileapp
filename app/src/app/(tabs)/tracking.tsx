@@ -51,7 +51,7 @@ export default function Tracking() {
           <>
             <WeightChart points={weights.data.map((w) => ({ day: w.logged_at, weight_kg: w.weight_kg }))} />
             {recent.map((w) => (
-              <Row key={w.id ?? w.logged_at}>
+              <Row key={w.id}>
                 <Txt variant="small">{formatDate(w.logged_at)}</Txt>
                 <Txt>{w.weight_kg} كيلو</Txt>
               </Row>
@@ -64,12 +64,12 @@ export default function Tracking() {
         <QueryState query={summary} />
       ) : (
         <>
-          <WaterCard ml={summary.data.water_ml} />
-          <StepsCard steps={summary.data.steps} />
+          <WaterCard ml={summary.data.water_today_ml} />
+          <StepsCard steps={summary.data.steps_today} />
         </>
       )}
 
-      {hasTier(me.data?.effective_tier, 'pro') ? (
+      {hasTier(me.data?.tier, 'pro') ? (
         <Card>
           <Txt variant="title">📝 المتابعة الأسبوعية</Txt>
           <Txt variant="small">ابعتلنا وزنك ومقاساتك وملاحظاتك كل أسبوع.</Txt>

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { requestsApi } from '../api/endpoints';
-import { keys } from '../api/hooks';
+import { keys, useMe } from '../api/hooks';
 import type { RequestKind, SupportRequest } from '../api/types';
 import { TierGate } from '../components/Upgrade';
 import { Button, Card, Chips, ErrorText, Input, QueryState, Screen, Txt } from '../components/ui';
@@ -26,6 +26,7 @@ export default function RequestsScreen() {
 
 function Requests() {
   const queryClient = useQueryClient();
+  const limited = useMe().data?.tier === 'pro';
   const requests = useQuery({ queryKey: keys.requests, queryFn: requestsApi.list });
   const [kind, setKind] = useState<RequestKind>('inquiry');
   const [body, setBody] = useState('');
@@ -41,7 +42,9 @@ function Requests() {
   return (
     <Screen refreshing={requests.isRefetching} onRefresh={() => void requests.refetch()}>
       <Card>
-        <Txt variant="small">تقدر تبعت طلب واحد كل 7 أيام، وهنرد عليك خلال 24 ساعة.</Txt>
+        <Txt variant="small">
+          {limited ? 'تقدر تبعت طلب واحد كل 7 أيام، وهنرد عليك خلال 24 ساعة.' : 'ابعتلنا في أي وقت، وهنرد عليك خلال 24 ساعة.'}
+        </Txt>
         <Chips label="النوع" options={KINDS} value={kind} onChange={setKind} />
         <Input label="اكتب التفاصيل" value={body} onChangeText={setBody} multiline maxLength={2000} />
         {/* The weekly-limit message comes from the API. */}

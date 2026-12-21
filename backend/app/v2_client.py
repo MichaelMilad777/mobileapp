@@ -17,7 +17,7 @@ class V2(Protocol):
     async def governorates(self) -> list[dict]: ...
     async def areas(self, governorate_id: int) -> list[dict]: ...
     async def link_customer(self, payload: dict) -> dict: ...
-    async def create_app_order(self, payload: dict) -> dict: ...
+    async def create_app_order(self, payload: dict, *, idempotency_key: str) -> dict: ...
     async def get_order(self, order_code: str) -> dict: ...
     async def active_plan(self, cust_code: str, app_user_id: int) -> dict: ...
     async def close(self) -> None: ...
@@ -59,8 +59,8 @@ class V2Client:
     async def link_customer(self, payload: dict) -> dict:
         return await self._call("POST", "/customers/link", json=payload)
 
-    async def create_app_order(self, payload: dict) -> dict:
-        return await self._call("POST", "/orders", json=payload)
+    async def create_app_order(self, payload: dict, *, idempotency_key: str) -> dict:
+        return await self._call("POST", "/orders", json={**payload, "idempotency_key": idempotency_key})
 
     async def get_order(self, order_code: str) -> dict:
         return await self._call("GET", f"/orders/{quote(order_code, safe='')}")
@@ -80,6 +80,7 @@ class FakeV2Client:
         self.sent_otps: list[tuple[str, str]] = []
         self.links: list[dict] = []
         self.orders: list[dict] = []
+        self._orders_by_key: dict[str, dict] = {}
         self.plan_items: list[dict] = [
             {"item_key": "demo-1", "product_name": "منتج تجريبي", "instructions": "قبل الأكل بنص ساعة",
              "dose": "1", "time_slots": ["08:00", "20:00"]},
@@ -107,13 +108,17 @@ class FakeV2Client:
         self.links.append(payload)
         return {"cust_code": f"APP{payload['app_user_id']}", "existed": False}
 
-    async def create_app_order(self, payload: dict) -> dict:
+    async def create_app_order(self, payload: dict, *, idempotency_key: str) -> dict:
         self._check()
-        self.orders.append(payload)
+        if idempotency_key in self._orders_by_key:
+            return self._orders_by_key[idempotency_key]
+        self.orders.append({**payload, "idempotency_key": idempotency_key})
         code = f"FAKE-{len(self.orders)}"
         amount = {"pro": 1500, "plus": 3000, "vip": 5000}[payload["tier"]]
-        return {"order_code": code, "amount": amount, "payment_url": f"https://pay.example.test/{code}",
-                "needs_manual_items": False}
+        self._orders_by_key[idempotency_key] = {
+            "order_code": code, "amount": amount, "payment_url": f"https://pay.example.test/{code}",
+            "needs_manual_items": False}
+        return self._orders_by_key[idempotency_key]
 
     async def get_order(self, order_code: str) -> dict:
         self._check()

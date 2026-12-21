@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { getMe, subscriptionsApi } from './endpoints';
+import { appConfigApi, getMe } from './endpoints';
 import type { Tier } from './types';
 
 export const keys = {
   me: ['me'] as const,
   summary: ['summary'] as const,
   weights: ['weights'] as const,
-  tiers: ['tiers'] as const,
+  appConfig: ['appConfig'] as const,
   subscriptions: ['subscriptions'] as const,
   plan: ['plan'] as const,
   followups: ['followups'] as const,
@@ -20,8 +20,16 @@ export const keys = {
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: getMe });
 
+export const useAppConfig = () =>
+  useQuery({ queryKey: keys.appConfig, queryFn: appConfigApi.get, staleTime: 60 * 60 * 1000 });
+
 export const useTiers = () =>
-  useQuery({ queryKey: keys.tiers, queryFn: subscriptionsApi.tiers, staleTime: 60 * 60 * 1000 });
+  useQuery({
+    queryKey: keys.appConfig,
+    queryFn: appConfigApi.get,
+    staleTime: 60 * 60 * 1000,
+    select: (config) => config.tiers,
+  });
 
 const RANK: Record<Tier, number> = { free: 0, pro: 1, plus: 2, vip: 3 };
 export const hasTier = (current: Tier | undefined, needed: Tier): boolean => RANK[current ?? 'free'] >= RANK[needed];

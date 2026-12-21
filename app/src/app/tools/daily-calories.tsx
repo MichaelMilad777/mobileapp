@@ -72,7 +72,7 @@ export default function DailyCalories() {
         <Card>
           <Row>
             <Stat label="احتياجك اليومي" value={Math.round(calc.data.daily_need)} unit="سعر" />
-            <Stat label="هدف إنقاص الوزن" value={Math.round(calc.data.target)} unit="سعر" />
+            <Stat label="هدف إنقاص الوزن" value={Math.round(calc.data.weight_loss_target)} unit="سعر" />
           </Row>
           <Caution note={calc.data.caution_note} />
         </Card>

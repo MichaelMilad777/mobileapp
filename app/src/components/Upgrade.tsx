@@ -9,7 +9,7 @@ import { Button, Card, QueryState, Screen, Sheet, Txt } from './ui';
 
 export function TierList({ onChoose }: { onChoose: (tier: Tier) => void }) {
   const tiers = useTiers();
-  const current = useMe().data?.effective_tier ?? 'free';
+  const current = useMe().data?.tier ?? 'free';
   if (!tiers.data) return <QueryState query={tiers} />;
   return (
     <>
@@ -18,7 +18,7 @@ export function TierList({ onChoose }: { onChoose: (tier: Tier) => void }) {
         .map((t) => (
           <Card key={t.tier} style={t.tier === current ? styles.current : undefined}>
             <Txt variant="title">
-              {t.name ?? `باقة ${TIER_NAMES[t.tier]}`} - {t.price} ج / شهر
+              باقة {t.name} - {t.price_egp} ج / شهر
             </Txt>
             {t.features.map((f) => (
               <Txt key={f} variant="small">
@@ -73,7 +73,7 @@ export function TierGate({ needed, title, children }: { needed: Tier; title: str
       </Screen>
     );
   }
-  if (!hasTier(me.data.effective_tier, needed)) {
+  if (!hasTier(me.data.tier, needed)) {
     return (
       <Screen>
         <LockedCard title={title} needed={needed} />

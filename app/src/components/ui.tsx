@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  I18nManager,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -73,7 +74,7 @@ export function Button({
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  kind?: 'primary' | 'secondary' | 'plain';
+  kind?: 'primary' | 'secondary' | 'plain' | 'danger';
   style?: ViewStyle;
 }) {
   const off = disabled || loading;
@@ -87,19 +88,26 @@ export function Button({
         styles.button,
         kind === 'secondary' && styles.buttonSecondary,
         kind === 'plain' && styles.buttonPlain,
+        kind === 'danger' && styles.buttonDanger,
         (pressed || off) && styles.pressed,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={kind === 'primary' ? colors.white : colors.primary} />
+        <ActivityIndicator color={kind === 'primary' || kind === 'danger' ? colors.white : colors.primary} />
       ) : (
-        <Txt style={[styles.buttonText, kind !== 'primary' && styles.buttonTextAlt]}>{title}</Txt>
+        <Txt style={[styles.buttonText, (kind === 'secondary' || kind === 'plain') && styles.buttonTextAlt]}>{title}</Txt>
       )}
     </Pressable>
   );
 }
 
+// React Native mirrors `textAlign` on iOS in an RTL layout (so 'left' lands on the right), while
+// Android's TextInput applies it literally.
+const INPUT_ALIGN = Platform.OS === 'ios' && I18nManager.isRTL ? 'left' : 'right';
+const LTR_KEYBOARDS: TextInputProps['keyboardType'][] = ['phone-pad', 'number-pad', 'decimal-pad', 'numbers-and-punctuation'];
+
+/** The only TextInput in the app: right-aligned, with number entry kept left-to-right. */
 export function Input({ label, style, multiline, ...props }: TextInputProps & { label?: string }) {
   return (
     <View style={styles.field}>
@@ -107,10 +115,15 @@ export function Input({ label, style, multiline, ...props }: TextInputProps & { 
       <TextInput
         placeholderTextColor={colors.muted}
         accessibilityLabel={label}
-        textAlign="right"
+        textAlign={INPUT_ALIGN}
         multiline={multiline}
         {...props}
-        style={[styles.input, multiline && styles.multiline, style]}
+        style={[
+          styles.input,
+          { writingDirection: LTR_KEYBOARDS.includes(props.keyboardType) ? 'ltr' : 'rtl' },
+          multiline && styles.multiline,
+          style,
+        ]}
       />
     </View>
   );
@@ -312,6 +325,7 @@ const styles = StyleSheet.create({
   },
   buttonSecondary: { backgroundColor: colors.primarySoft },
   buttonPlain: { backgroundColor: 'transparent' },
+  buttonDanger: { backgroundColor: colors.danger },
   buttonText: { color: colors.white, fontFamily: fonts.semibold, textAlign: 'center' },
   buttonTextAlt: { color: colors.primaryDark },
   field: { gap: spacing.xs },

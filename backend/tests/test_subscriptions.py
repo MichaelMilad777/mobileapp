@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import select
 
 from app.jobs.run_daily import run
@@ -93,3 +94,66 @@ async def test_only_latest_subscription_is_reminded(app, user, time):
     time.advance(days=5)
     await _daily(app)
     assert (await _me(user))["pending_modal"] is None
+
+
+async def _checkout(user, tier="pro", method="instapay"):
+    return await user.call("POST", "/subscriptions/checkout", json={"tier": tier, "payment_method": method})
+
+
+async def test_checkout_reuses_unpaid_order_for_a_day(app, user, time):
+    await user.profile()
+    first = (await _checkout(user)).json()
+    time.advance(hours=23)
+    await _me(user)
+    assert (await _checkout(user)).json() == first
+    assert len(app.state.v2.orders) == 1
+    assert app.state.v2.orders[0]["idempotency_key"] == str(first["subscription_id"])
+    other_method = (await _checkout(user, method="vodafone_cash")).json()
+    other_tier = (await _checkout(user, tier="vip")).json()
+    time.advance(hours=1, seconds=1)
+    await _me(user)
+    later = (await _checkout(user)).json()
+    ids = {r["subscription_id"] for r in (first, other_method, other_tier, later)}
+    assert len(ids) == 4 and len(app.state.v2.orders) == 4
+
+
+async def test_checkout_retry_after_v2_failure_keeps_the_key(app, user):
+    await user.profile()
+    await _checkout(user, tier="plus")  # links the CRM customer
+    app.state.v2.fail = True
+    assert (await _checkout(user)).status_code == 502
+    assert len((await user.call("GET", "/subscriptions")).json()) == 1  # unfinished row is hidden
+    pending_id = (await _sub_by_tier(app, "pro")).id
+    app.state.v2.fail = False
+    r = await _checkout(user)
+    assert r.status_code == 201 and r.json()["subscription_id"] == pending_id
+    assert app.state.v2.orders[-1]["idempotency_key"] == str(pending_id)
+
+
+async def _sub_by_tier(app, tier):
+    async with app.state.sessionmaker() as db:
+        return await db.scalar(select(Subscription).where(Subscription.tier == tier))
+
+
+async def test_order_cancelled(app, user, client):
+    await user.profile()
+    first = (await _checkout(user)).json()
+    event = {"event_id": "c1", "type": "order.cancelled", "data": {"order_code": "FAKE-1"}}
+    assert (await client.post("/internal/v2/events", headers=WEBHOOK, json=event)).status_code == 200
+    assert (await _sub(app)).status == "cancelled"
+    assert (await _checkout(user)).json()["subscription_id"] != first["subscription_id"]
+
+
+@pytest.mark.parametrize("returned,base,expected", [
+    ("https://pay.v2.test/pay/t", "https://old.test", "https://pay.v2.test/pay/t"),
+    ("/pay/t", "https://old.test/", "https://old.test/pay/t"),
+])
+async def test_payment_url_fallback_only_for_relative(app, user, caplog, returned, base, expected):
+    async def create(payload, *, idempotency_key):
+        return {"order_code": "X-1", "payment_url": returned}
+
+    app.state.v2.create_app_order = create
+    app.state.settings.public_pay_base_url = base
+    await user.profile()
+    assert (await _checkout(user)).json()["payment_url"] == expected
+    assert ("relative payment_url" in caplog.text) == returned.startswith("/")

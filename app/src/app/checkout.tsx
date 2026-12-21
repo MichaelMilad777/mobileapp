@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
 
-import { API_ORIGIN } from '../api/client';
 import { getMe, subscriptionsApi } from '../api/endpoints';
 import { keys, TIER_NAMES, useTiers } from '../api/hooks';
 import type { CheckoutResult, PaymentMethod, Tier } from '../api/types';
@@ -42,7 +41,7 @@ export default function Checkout() {
     for (let i = 0; i < POLL_TRIES && alive.current; i++) {
       try {
         const me = await getMe();
-        if (me.active_subscriptions.some((s) => s.id === subscriptionId && s.status !== 'awaiting_payment')) {
+        if (me.subscriptions.some((s) => s.id === subscriptionId && s.status !== 'awaiting_payment')) {
           queryClient.setQueryData(keys.me, me);
           void queryClient.invalidateQueries();
           if (alive.current) setPhase('paid');
@@ -58,9 +57,7 @@ export default function Checkout() {
   };
 
   const pay = async (result: CheckoutResult) => {
-    // A relative payment link is resolved against the API server.
-    const url = result.payment_url.startsWith('/') ? `${API_ORIGIN}${result.payment_url}` : result.payment_url;
-    await WebBrowser.openBrowserAsync(url);
+    await WebBrowser.openBrowserAsync(result.payment_url);
     // Android resolves as soon as the browser opens; polling covers the time the user spends there.
     await poll(result.subscription_id);
   };
@@ -73,7 +70,7 @@ export default function Checkout() {
     },
   });
 
-  const price = tiers.data?.find((t) => t.tier === tier)?.price;
+  const price = tiers.data?.find((t) => t.tier === tier)?.price_egp;
 
   if (phase === 'paid') {
     return (

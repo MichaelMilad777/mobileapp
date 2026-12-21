@@ -22,11 +22,12 @@ function TodayPlan() {
   const plan = useQuery({ queryKey: key, queryFn: planApi.today });
 
   const check = useMutation({
-    mutationFn: ({ item, checked }: { item: string; checked: boolean }) => planApi.check(day, item, checked),
+    // The server's day, not the phone's: it rejects a day that is still in the future in Cairo.
+    mutationFn: ({ item, checked }: { item: string; checked: boolean }) => planApi.check(plan.data!.day, item, checked),
     onMutate: async ({ item, checked }) => {
       await queryClient.cancelQueries({ queryKey: key });
       queryClient.setQueryData<Plan>(key, (old) =>
-        old && { items: old.items.map((i) => (i.item_key === item ? { ...i, checked } : i)) },
+        old && { ...old, items: old.items.map((i) => (i.item_key === item ? { ...i, checked } : i)) },
       );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),

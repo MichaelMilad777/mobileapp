@@ -1,11 +1,11 @@
 import time
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import clock, notifications, profiles, tiers
-from ..deps import current_user, get_db, get_v2
+from .. import account, clock, notifications, profiles, security, tiers
+from ..deps import current_user, get_config, get_db, get_v2
 from ..errors import AppError
 from ..models import ProfileVersion, User
 from ..schemas import ProfileIn
@@ -24,6 +24,18 @@ async def me(user: User = Depends(current_user), db: AsyncSession = Depends(get_
     # Last: a lost race on the one-shot marker rolls back and expires the loaded rows.
     result["pending_modal"] = await notifications.take_pending_modal(db, user.id, subs)
     return result
+
+
+@router.delete("/me", status_code=204)
+async def delete_me(x_delete_token: str = Header(""), user: User = Depends(current_user),
+                    db: AsyncSession = Depends(get_db), config=Depends(get_config)):
+    # 400, not 401: the session is fine, only the confirmation is missing or stale.
+    if security.read_delete_token(config.jwt_secret, x_delete_token) != user.id:
+        raise AppError(400, "أكّد حذف الحساب بكود جديد.")
+    await db.commit()
+    await account.delete_account(db, user)
+    await db.commit()
+    return Response(status_code=204)
 
 
 @router.put("/me/profile")

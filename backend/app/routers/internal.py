@@ -1,4 +1,5 @@
 """Webhooks from v2. Loopback only: anything that came through a reverse proxy is refused."""
+import logging
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Request
@@ -23,7 +24,11 @@ async def internal_auth(request: Request):
 
 router = APIRouter(prefix="/internal/v2", tags=["internal"], dependencies=[Depends(internal_auth)])
 
-DELIVERY_PUSH = {"shipped": "طردك في الطريق إليك.", "delivered": "طردك وصل. بالهنا والشفا!"}
+log = logging.getLogger("app.internal")
+
+# v2 delivery_state: pending_revision, ready_to_print, in_delivery, delivered, returned, return_received.
+# Only the ones listed here notify the customer.
+DELIVERY_PUSH = {"in_delivery": "طلبك خرج للتوصيل", "delivered": "طلبك وصل، بالهنا والشفا"}
 
 
 async def _order(db: AsyncSession, data: dict) -> Subscription:
@@ -40,12 +45,19 @@ async def _handle(db: AsyncSession, event: V2EventIn) -> tuple[int, str, str, di
     if event.type == "order.paid":
         sub = await _order(db, data)
         if sub.status != "awaiting_payment":
+            if sub.status == "cancelled":
+                log.warning("order.paid for cancelled order %s: needs manual follow-up", sub.crm_order_code)
             return None
         sub.status = "active"
         sub.starts_at = clock.now()
         sub.ends_at = sub.starts_at + timedelta(days=tiers.SUBSCRIPTION_DAYS)
         return (sub.user_id, "تم تفعيل باقتك", f"باقة {tiers.NAMES[sub.tier]} شغالة لمدة ٣٠ يوم.",
                 {"type": "subscription"})
+    if event.type == "order.cancelled":
+        sub = await _order(db, data)
+        if sub.status in ("awaiting_payment", "active"):
+            sub.status = "cancelled"
+        return None
     if event.type == "order.status":
         sub = await _order(db, data)
         text = DELIVERY_PUSH.get(str(data.get("delivery_state", "")).lower())
@@ -60,6 +72,8 @@ async def _handle(db: AsyncSession, event: V2EventIn) -> tuple[int, str, str, di
         user = await db.get(User, int(data.get("app_user_id") or data.get("user_id") or 0))
         if user is None:
             raise AppError(404, "العميل غير معروف.")
+        if user.is_deleted:
+            return None
         return user.id, "رسالة جديدة", "فريق الدعم بعتلك رسالة.", {"type": "chat"}
     return None  # unknown types are recorded and ignored
 

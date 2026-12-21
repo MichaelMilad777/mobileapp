@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { authApi } from '../api/endpoints';
 import { useAuth } from '../auth/AuthContext';
+import { LegalLinks } from '../components/LegalLinks';
 import { Button, ErrorText, Input, Screen, Txt } from '../components/ui';
 import { colors, spacing } from '../theme';
 import { toAsciiDigits } from '../utils/format';
@@ -92,6 +93,7 @@ export default function Login() {
             />
           </>
         )}
+        <LegalLinks />
       </Screen>
     </SafeAreaView>
   );

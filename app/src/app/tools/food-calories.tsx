@@ -59,10 +59,10 @@ export default function FoodCalories() {
       <ErrorText error={calc.error} />
       {calc.data ? (
         <Card>
-          <Txt variant="big">{Math.round(calc.data.calories)} سعر</Txt>
+          <Txt variant="big">{Math.round(calc.data.totals.calories)} سعر</Txt>
           <Txt variant="small">
-            بروتين {round1(calc.data.protein_g)} جم • كربوهيدرات {round1(calc.data.carbs_g)} جم • دهون {round1(calc.data.fat_g)} جم • ألياف{' '}
-            {round1(calc.data.fiber_g)} جم
+            بروتين {round1(calc.data.totals.protein_g)} جم • كربوهيدرات {round1(calc.data.totals.carbs_g)} جم • دهون{' '}
+            {round1(calc.data.totals.fat_g)} جم • ألياف {round1(calc.data.totals.fiber_g)} جم
           </Txt>
           <Caution note={calc.data.caution_note} />
         </Card>

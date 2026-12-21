@@ -29,7 +29,7 @@ mobileapp/
 | tier | price EGP / month | adds |
 |---|---|---|
 | free | 0 | profile, Apple Health / Health Connect sync, meal alternatives, water + steps, weekly weight, calorie calculator, food calorie DB, ideal-weight calculator, daily-calorie-need calculator, upgrade offers |
-| pro | 1500 | women: cycle vs water-retention tracking (asked on first use), daily plan & doses, weekly follow-up form, request/complaint/inquiry (max 1 per 7 days, staff SLA 24h) |
+| pro | 1500 | women: cycle vs water-retention tracking (asked on first use), daily plan & doses, weekly follow-up form, request/complaint/inquiry (Pro: max 1 per 7 days; Plus/VIP: unlimited; staff SLA 24h) |
 | plus | 3000 | chat with support (separate staff screen in v2) |
 | vip | 5000 | nothing extra in-app (bigger parcel) |
 
@@ -48,7 +48,7 @@ Each tier includes everything in the tiers above it. Paid tiers ship a physical 
 - `app_step_logs`: id, user_id, day, steps, source; unique (user_id, day, source).
 - `app_weekly_followups`: id, user_id, weight_kg, measurements_changed BOOL, measurements JSON (waist_cm, hips_cm, chest_cm, arm_cm, thigh_cm; all optional), notes TEXT, created_at. Also writes an app_weight_logs row.
 - `app_cycle_profiles`: user_id PK, last_period_start DATE, cycle_length_days INT, period_length_days INT, updated_at.
-- `app_requests`: id, user_id, kind ENUM('request','complaint','inquiry'), body, status ENUM('open','answered','closed'), staff_reply, replied_by, replied_at, created_at. Pro limit: 1 per rolling 7 days.
+- `app_requests`: id, user_id, kind ENUM('request','complaint','inquiry'), body, status ENUM('open','answered','closed'), staff_reply, replied_by, replied_at, created_at. Limit applies to Pro only: 1 per rolling 7 days.
 - `app_chat_messages`: id, user_id, sender ENUM('customer','staff'), staff_user_id, body, created_at, read_at. Plus/VIP only.
 - `app_push_tokens`: id, user_id, expo_token unique, platform, created_at, last_seen_at.
 - `app_notifications_sent`: id, user_id, kind, ref (e.g. subscription id + stage), sent_at; unique (user_id, kind, ref) to avoid duplicates.
@@ -62,8 +62,9 @@ Tables used only by v2 (rules engine, product instructions, permissions) are cre
 
 Auth
 - `POST /auth/otp/request {phone}` → 204. Calls V2 `send_otp`.
-- `POST /auth/otp/verify {phone, code}` → `{access_token, refresh_token, user, is_new}`.
-- `POST /auth/refresh {refresh_token}` → new pair (rotate). `POST /auth/logout`.
+- `POST /auth/otp/verify {phone, code}` → `{access_token, refresh_token, user, is_new}`. With `purpose:"delete_account"` → `{delete_token, expires_in}` (10 min).
+- `DELETE /me` + header `X-Delete-Token`: delete personal `app_*` rows, anonymize `app_users`, keep `app_subscriptions`. CRM untouched.
+- `POST /auth/refresh {refresh_token}` → new pair (rotate). `POST /auth/logout {refresh_token, expo_token?}`.
 
 Me / profile
 - `GET /me` → user, current profile, effective tier, active subscriptions, crm_linked.
@@ -91,11 +92,11 @@ Paid features (gated by effective tier; 403 with upgrade hint otherwise)
 - `POST /plan/check {day, item_key, checked}`.
 - `POST /followups` (pro+), `GET /followups`.
 - `GET/PUT /cycle` (pro+, gender female only). `GET /cycle/insight` → phase + water-retention expectation text for today.
-- `POST /requests` (pro+, 1/7 days), `GET /requests`.
+- `POST /requests` (pro+; Pro limited to 1/7 days), `GET /requests`.
 - `GET /chat/messages?after_id`, `POST /chat/messages` (plus+).
 
 Subscriptions
-- `GET /tiers` → tiers, prices, features (static config).
+- `GET /tiers` → tiers, prices, features (static config). `GET /app-config` (public) → `{tiers, privacy_policy_url, terms_url}`.
 - `POST /subscriptions/checkout {tier, payment_method}` → ensures CRM link (V2 `link_customer`), then V2 `create_app_order`; stores `awaiting_payment` subscription; returns `{subscription_id, payment_url}`.
 - `GET /subscriptions` → list with status.
 
@@ -105,7 +106,8 @@ Push
 Internal (from v2 only; bearer `V2_WEBHOOK_TOKEN`, reject if `X-Forwarded-For` present)
 - `POST /internal/v2/events` with `{event_id, type, data}`:
   - `order.paid {order_code}` → subscription active, starts_at=now, ends_at=+30d, push "تم تفعيل باقتك".
-  - `order.status {order_code, delivery_state}` → push on shipped/delivered.
+  - `order.status {order_code, delivery_state}` → push on in_delivery/delivered.
+  - `order.cancelled {order_code}` → subscription cancelled.
   - `request.answered {request_id}`, `chat.staff_message {user_id}` → push.
   Idempotent via `app_v2_events`.
 

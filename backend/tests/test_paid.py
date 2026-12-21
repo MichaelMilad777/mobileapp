@@ -1,5 +1,7 @@
 import pytest
 
+from app.routers.internal import DELIVERY_PUSH
+
 from .conftest import WEBHOOK
 
 REQUEST = {"kind": "complaint", "body": "الطرد اتأخر"}
@@ -29,10 +31,17 @@ async def test_pro_has_no_chat_plus_does(user, time):
     assert (await user.call("GET", "/me")).json()["tier"] == "vip"
 
 
-@pytest.mark.parametrize("tier", ["pro", "vip"])
-async def test_one_request_per_rolling_week(app, user, client, time, tier):
+@pytest.mark.parametrize("tier", ["plus", "vip"])
+async def test_requests_unlimited_above_pro(user, tier):
     await user.profile()
     await user.subscribe(tier)
+    for _ in range(3):
+        assert (await user.call("POST", "/requests", json=REQUEST)).status_code == 201
+
+
+async def test_one_request_per_rolling_week(app, user, client, time):
+    await user.profile()
+    await user.subscribe("pro")
     assert (await user.call("POST", "/requests", json=REQUEST)).status_code == 201
     time.advance(days=6, hours=23)
     await _relogin(user)
@@ -86,6 +95,23 @@ async def test_staff_events_push(app, user, client):
     for event in ({"event_id": "r1", "type": "request.answered", "data": {"request_id": request_id}},
                   {"event_id": "c1", "type": "chat.staff_message", "data": {"app_user_id": user.id, "message_id": 1}},
                   {"event_id": "s1", "type": "order.status",
-                   "data": {"order_code": "FAKE-1", "delivery_state": "shipped"}}):
+                   "data": {"order_code": "FAKE-1", "delivery_state": "in_delivery"}}):
         assert (await client.post("/internal/v2/events", headers=WEBHOOK, json=event)).status_code == 200
     assert [t for _, t in app.state.pusher.sent] == ["تم تفعيل باقتك", "تم الرد عليك", "رسالة جديدة", "متابعة طلبك"]
+
+
+@pytest.mark.parametrize("state,title_count", [
+    ("in_delivery", 1), ("delivered", 1), ("pending_revision", 0), ("ready_to_print", 0),
+    ("returned", 0), ("return_received", 0),
+])
+async def test_delivery_state_push(app, user, client, state, title_count):
+    await user.profile()
+    await user.subscribe("pro")
+    app.state.pusher.sent.clear()
+    r = await client.post("/internal/v2/events", headers=WEBHOOK, json={
+        "event_id": state, "type": "order.status", "data": {"order_code": "FAKE-1", "delivery_state": state}})
+    assert r.status_code == 200 and len(app.state.pusher.sent) == title_count
+
+
+def test_delivery_push_texts():
+    assert DELIVERY_PUSH == {"in_delivery": "طلبك خرج للتوصيل", "delivered": "طلبك وصل، بالهنا والشفا"}

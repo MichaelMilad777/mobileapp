@@ -38,14 +38,16 @@ Windows Task Scheduler, with `backend/` as the working directory (so `.env` is f
 | `V2_BASE_URL` | v2 on loopback |
 | `V2_SERVICE_TOKEN` | app server → v2 |
 | `V2_WEBHOOK_TOKEN` | v2 → app server; empty refuses every webhook |
-| `PUBLIC_PAY_BASE_URL` | prefixed to a relative `/pay/<token>` link from v2 |
+| `PUBLIC_PAY_BASE_URL` | fallback only, for a relative `payment_url` from v2 (logs a warning) |
+| `PRIVACY_POLICY_URL`, `TERMS_URL` | links shown in the app (`GET /api/v1/app-config`) |
 | `V2_FAKE` | `1` = in-memory fake v2 (development only) |
 | `OTP_DEV_ECHO` | `1` = log the code instead of sending it (never in production) |
 | `PUSH_ENABLED` | empty = real Expo pushes unless `V2_FAKE=1` |
 
 ## Database
 
-MySQL 8.0.13+. Apply as an admin: `mysql <db> < sql_migrations/001_init.sql` (safe to re-run).
+MySQL 8.0.13+. Apply as an admin, in order, before starting the server (all safe to re-run):
+`mysql <db> < sql_migrations/001_init.sql`, then `mysql <db> < sql_migrations/002_account_deletion.sql`.
 All `DATETIME` values are **UTC**; anything else writing to `app_*` tables (v2 screens) must write UTC
 too, or omit the column and let the default fill it.
 
@@ -72,5 +74,8 @@ WHERE table_schema = 'crm_db' AND table_name LIKE 'app\_%';
 ## Behaviour notes
 
 - The current profile is the highest version. Saving only appends a row and clears `is_current` on the old one.
-- Requests: one per rolling 7 days for every paid tier (`app/tiers.py: REQUEST_LIMITS`).
+- Requests: one per rolling 7 days for Pro; Plus and VIP are unlimited (`app/tiers.py: REQUEST_LIMITS`).
+- Checkout reuses an unpaid order (same tier and method) for 24 hours; its id is sent to v2 as `idempotency_key`.
+- Account deletion (`DELETE /api/v1/me` with an `X-Delete-Token` header from `POST /auth/otp/verify`,
+  `purpose=delete_account`) removes personal `app_*` rows and anonymizes `app_users`; subscriptions are kept.
 - `/tracking/summary` takes the highest step count across sources.

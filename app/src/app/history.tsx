@@ -32,12 +32,11 @@ export default function History() {
       {[...(history.data ?? [])]
         .sort((a, b) => b.version - a.version)
         .map((v) => {
-          const fields = Array.isArray(v.changed_fields) ? v.changed_fields : Object.keys(v.changed_fields ?? {});
           return (
             <Card key={v.version}>
               <Txt variant="title">{formatDateTime(v.created_at)}</Txt>
               <Txt variant="small">{v.source === 'crm' ? 'تعديل من فريقنا' : 'تعديل من التطبيق'}</Txt>
-              <Txt>{fields.length ? fields.map((f) => LABELS[f] ?? f).join('، ') : 'أول تسجيل للبيانات'}</Txt>
+              <Txt>{v.version === 1 ? 'أول تسجيل للبيانات' : v.changed_fields.map((f) => LABELS[f] ?? f).join('، ') || 'من غير تغيير'}</Txt>
             </Card>
           );
         })}

@@ -92,6 +92,14 @@ async def verify_otp(body: OtpVerifyIn, db: AsyncSession = Depends(get_db), conf
         raise wrong
 
     user = await db.scalar(select(User).where(User.normalized_phone == phone))
+    if body.purpose == "delete_account":
+        await db.commit()  # the code is used up either way
+        if user is None:
+            raise AppError(404, "مفيش حساب بالرقم ده.")
+        if user.is_blocked:
+            raise AppError(403, "الحساب ده موقوف. تواصل مع الدعم.")
+        return {"delete_token": security.create_delete_token(config.jwt_secret, user.id),
+                "expires_in": int(security.DELETE_TTL.total_seconds())}
     is_new = user is None
     if is_new:
         user = User(phone=to_e164(phone), normalized_phone=phone)

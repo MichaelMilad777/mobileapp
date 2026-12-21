@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import calculators, profiles, tiers
-from ..deps import current_user, get_db
+from ..deps import current_user, get_config, get_db
 from ..errors import AppError
 from ..models import Food, MealAlternative, User
 from ..schemas import BmiIn, CautionIn, DailyCaloriesIn, FoodCaloriesIn, IdealWeightIn
@@ -70,6 +70,13 @@ async def meal_alternatives(user: User = Depends(current_user), db: AsyncSession
                             .order_by(MealAlternative.group_name_ar, MealAlternative.sort_order, MealAlternative.id))
     return [row_out(m, "id", "group_name_ar", "item_name_ar", "portion_desc", "calories", "sort_order")
             for m in rows]
+
+
+@router.get("/app-config")
+async def app_config(config=Depends(get_config)):
+    """Public: what the app needs before sign-in."""
+    return {"tiers": tiers.tier_list(), "privacy_policy_url": config.privacy_policy_url or None,
+            "terms_url": config.terms_url or None}
 
 
 @router.get("/tiers")

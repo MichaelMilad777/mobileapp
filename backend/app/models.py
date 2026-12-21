@@ -1,4 +1,4 @@
-"""Mirror of sql_migrations/001_init.sql. Only app_* tables: CRM tables are never touched."""
+"""Mirror of sql_migrations/*.sql. Only app_* tables: CRM tables are never touched."""
 from datetime import date, datetime
 
 from sqlalchemy import (
@@ -37,6 +37,7 @@ class User(Base):
     created_at: Mapped[datetime] = _created()
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     is_blocked: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)  # anonymized (002 migration)
 
 
 class OtpCode(Base):

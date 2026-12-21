@@ -3,6 +3,7 @@ import { type Href, router } from 'expo-router';
 import { hasTier, TIER_NAMES, useMe } from '../../api/hooks';
 import type { Tier } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
+import { LegalLinks } from '../../components/LegalLinks';
 import { LockedCard } from '../../components/Upgrade';
 import { Button, Card, Screen, Txt } from '../../components/ui';
 import { formatDate } from '../../utils/format';
@@ -21,9 +22,9 @@ export default function Account() {
     </Card>
   );
   const gated = (needed: Tier, title: string, href: Href) =>
-    hasTier(data.effective_tier, needed) ? link(title, href) : <LockedCard title={title} needed={needed} />;
+    hasTier(data.tier, needed) ? link(title, href) : <LockedCard title={title} needed={needed} />;
 
-  const endsAt = data.active_subscriptions.map((s) => s.ends_at).filter(Boolean).sort().at(-1);
+  const endsAt = data.subscriptions.map((s) => s.ends_at).filter(Boolean).sort().at(-1);
 
   return (
     <Screen refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
@@ -37,11 +38,13 @@ export default function Account() {
       </Card>
       {link('✏️ تعديل بياناتي', '/profile-wizard')}
       {link('🕘 سجل التعديلات', '/history')}
-      {link('⭐ اشتراكي', '/subscription', `باقة ${TIER_NAMES[data.effective_tier]}${endsAt ? ` - لحد ${formatDate(endsAt)}` : ''}`)}
+      {link('⭐ اشتراكي', '/subscription', `باقة ${TIER_NAMES[data.tier]}${endsAt ? ` - لحد ${formatDate(endsAt)}` : ''}`)}
       {gated('pro', '📨 طلباتي وشكاوي', '/requests')}
       {gated('plus', '💬 الشات مع الدعم', '/chat')}
       {profile?.gender === 'female' ? gated('pro', '🌸 الدورة واحتباس المياه', '/cycle') : null}
       <Button title="تسجيل خروج" kind="plain" onPress={() => void signOut()} />
+      <Button title="حذف الحساب" kind="plain" onPress={() => router.push('/delete-account')} />
+      <LegalLinks />
     </Screen>
   );
 }

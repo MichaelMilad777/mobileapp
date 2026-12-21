@@ -21,7 +21,7 @@ export default function Foods() {
         <Card key={f.id}>
           <Txt variant="title">{f.name_ar}</Txt>
           <Txt variant="small">
-            {f.serving_desc} ({f.serving_grams} جم)
+            {f.serving_desc ? `${f.serving_desc} ` : ''}({f.serving_grams ?? 100} جم)
           </Txt>
           <Txt>{f.calories} سعر</Txt>
           <Txt variant="small">
