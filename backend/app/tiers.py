@@ -1,0 +1,65 @@
+"""Static tier config, effective tier and feature gating."""
+from datetime import timedelta
+
+from fastapi import Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from . import clock
+from .deps import current_user, get_db
+from .errors import AppError
+from .models import Subscription, User
+
+ORDER = ["free", "pro", "plus", "vip"]
+SUBSCRIPTION_DAYS = 30
+REQUEST_LIMIT_WINDOW = timedelta(days=7)
+# Requests per rolling window. plus/vip "include everything" in pro, so they inherit its limit.
+REQUEST_LIMITS = {"pro": 1, "plus": 1, "vip": 1}
+
+_OWN_FEATURES = {
+    "free": ["بياناتك الصحية ومزامنة الصحة", "بدائل الوجبات", "متابعة المياه والخطوات", "الوزن الأسبوعي",
+             "حاسبة السعرات ودليل سعرات الأكل", "حاسبة الوزن المثالي واحتياجك اليومي", "عروض الترقية"],
+    "pro": ["متابعة الدورة وعلاقتها باحتباس المياه (للسيدات)", "خطة اليوم والجرعات", "المتابعة الأسبوعية",
+            "طلب أو شكوى أو استفسار (مرة كل ٧ أيام، والرد خلال ٢٤ ساعة)"],
+    "plus": ["شات مع الدعم"],
+    "vip": ["طرد أكبر"],
+}
+NAMES = {"free": "المجانية", "pro": "برو", "plus": "بلس", "vip": "VIP"}
+PRICES = {"free": 0, "pro": 1500, "plus": 3000, "vip": 5000}
+
+
+def tier_list() -> list[dict]:
+    features: list[str] = []
+    result = []
+    for tier in ORDER:
+        features = features + _OWN_FEATURES[tier]
+        result.append({"tier": tier, "name": NAMES[tier], "price_egp": PRICES[tier],
+                       "duration_days": SUBSCRIPTION_DAYS, "features": features,
+                       "added_features": _OWN_FEATURES[tier]})
+    return result
+
+
+def rank(tier: str) -> int:
+    return ORDER.index(tier)
+
+
+async def active_subscriptions(db: AsyncSession, user_id: int) -> list[Subscription]:
+    rows = await db.scalars(select(Subscription).where(
+        Subscription.user_id == user_id, Subscription.status == "active", Subscription.ends_at > clock.now()
+    ).order_by(Subscription.ends_at))
+    return list(rows)
+
+
+def highest_tier(subscriptions: list[Subscription]) -> str:
+    return max((s.tier for s in subscriptions), key=rank, default="free")
+
+
+def require_tier(minimum: str):
+    async def dependency(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)) -> str:
+        tier = highest_tier(await active_subscriptions(db, user.id))
+        if rank(tier) < rank(minimum):
+            raise AppError(403, f"الميزة دي متاحة في باقة {NAMES[minimum]} أو أعلى. رقّي باقتك عشان تستخدمها.",
+                           {"upgrade": {"required_tier": minimum, "current_tier": tier}})
+        return tier
+
+    return dependency

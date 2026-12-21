@@ -1,0 +1,76 @@
+# Customer app server
+
+FastAPI service for the mobile app. Spec: `../docs/SPEC.md`, v2 contract: `../docs/v2-contract.md`.
+
+## Run
+
+Linux/macOS (on Windows use `.venv\Scripts\` instead of `.venv/bin/`):
+
+```sh
+cd backend
+python -m venv .venv                    # Python 3.13
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env                    # then fill it in
+.venv/bin/uvicorn app.asgi:app --host 127.0.0.1 --port 8100
+```
+
+Development without MySQL/v2: set `JWT_SECRET`, `V2_FAKE=1`, `OTP_DEV_ECHO=1` and
+`DATABASE_URL=sqlite+aiosqlite:///./dev.db`, then create the tables once:
+
+```sh
+.venv/bin/python -c "import asyncio; from app.config import get_settings; from app.db import Base, make_engine; from app import models
+async def main():
+    async with make_engine(get_settings().database_url).begin() as c: await c.run_sync(Base.metadata.create_all)
+asyncio.run(main())"
+```
+
+Tests: `.venv/bin/python -m pytest -q` (SQLite + fake v2; no `.env` needed).
+
+Daily job (renewal reminders, expiry): `.venv/bin/python -m app.jobs.run_daily`, once a day from cron /
+Windows Task Scheduler, with `backend/` as the working directory (so `.env` is found).
+
+## Environment
+
+| var | meaning |
+|---|---|
+| `DATABASE_URL` | `mysql+asyncmy://...` for the app-only DB user |
+| `JWT_SECRET` | required, at least 32 characters |
+| `V2_BASE_URL` | v2 on loopback |
+| `V2_SERVICE_TOKEN` | app server → v2 |
+| `V2_WEBHOOK_TOKEN` | v2 → app server; empty refuses every webhook |
+| `PUBLIC_PAY_BASE_URL` | prefixed to a relative `/pay/<token>` link from v2 |
+| `V2_FAKE` | `1` = in-memory fake v2 (development only) |
+| `OTP_DEV_ECHO` | `1` = log the code instead of sending it (never in production) |
+| `PUSH_ENABLED` | empty = real Expo pushes unless `V2_FAKE=1` |
+
+## Database
+
+MySQL 8.0.13+. Apply as an admin: `mysql <db> < sql_migrations/001_init.sql` (safe to re-run).
+All `DATETIME` values are **UTC**; anything else writing to `app_*` tables (v2 screens) must write UTC
+too, or omit the column and let the default fill it.
+
+MySQL cannot `GRANT` on a table-name wildcard such as `app_%`, so grant table by table
+(replace `crm_db`):
+
+```sql
+CREATE USER 'app_server'@'127.0.0.1' IDENTIFIED BY '...';
+-- generate the statements, then run its output:
+SELECT CONCAT('GRANT SELECT, INSERT, UPDATE, DELETE ON `', table_schema, '`.`', table_name,
+              '` TO ''app_server''@''127.0.0.1'';')
+FROM information_schema.tables
+WHERE table_schema = 'crm_db' AND table_name LIKE 'app\_%';
+```
+
+`app_foods` and `app_meal_alternatives` only need `SELECT`.
+
+## Deployment notes
+
+- The reverse proxy must set `X-Forwarded-For` on public requests (and should not expose
+  `/api/v1/internal/` at all). v2 calls that path directly on loopback.
+- OTP limits are per phone number. Add per-IP rate limiting at the proxy.
+
+## Behaviour notes
+
+- The current profile is the highest version. Saving only appends a row and clears `is_current` on the old one.
+- Requests: one per rolling 7 days for every paid tier (`app/tiers.py: REQUEST_LIMITS`).
+- `/tracking/summary` takes the highest step count across sources.
