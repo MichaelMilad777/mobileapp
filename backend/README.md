@@ -34,7 +34,7 @@ cd backend
 python -m venv .venv                    # Python 3.13
 .venv/bin/pip install -r requirements.txt
 cp ../deploy/.env.example .env          # then fill it in
-.venv/bin/uvicorn app.asgi:app --host 127.0.0.1 --port 8100
+.venv/bin/uvicorn app.asgi:app --host 127.0.0.1 --port 8101
 ```
 
 Development without MySQL/v2: set `JWT_SECRET`, `V2_FAKE=1`, `OTP_DEV_ECHO=1` and

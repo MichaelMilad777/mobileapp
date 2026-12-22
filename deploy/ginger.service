@@ -8,7 +8,7 @@ User=ginger
 Group=ginger
 WorkingDirectory=/opt/ginger/current/backend
 # Override GINGER_PORT in the environment file, and change the Apache include to match.
-Environment=GINGER_PORT=8100
+Environment=GINGER_PORT=8101
 EnvironmentFile=/etc/ginger/ginger.env
 ExecStart=/opt/ginger/current/venv/bin/uvicorn app.asgi:app --host 127.0.0.1 --port ${GINGER_PORT} --workers 2
 Restart=always

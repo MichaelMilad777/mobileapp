@@ -4,7 +4,7 @@ Everything runs as `root` on the server unless a step says otherwise. Replace `<
 (the cPanel account that owns the domain) and `<v2db>` (v2's database name).
 
 ```
-phone app ── HTTPS ──> Apache (ginger.<domain>) ──> 127.0.0.1:8100  Ginger (systemd)
+phone app ── HTTPS ──> Apache (app.doaasohiel.com) ──> 127.0.0.1:8101  Ginger (systemd)
                                                       │        ▲
                              v2 on 127.0.0.1:8000/8001 <────────┘  (webhooks, direct on loopback)
 ```
@@ -13,7 +13,7 @@ phone app ── HTTPS ──> Apache (ginger.<domain>) ──> 127.0.0.1:8100  
 
 - **v2 must already have the app link**: the `/app-link/v1` routes (`backend/app/routers/app_link.py`,
   migrations `047`/`048`). Without them nobody can sign in, because v2 sends the OTP.
-- **Port.** v2's `UEM_CALLS_BASE_URL` defaults to `127.0.0.1:8100`. Check: `ss -ltnp | grep ':8100 '`.
+- **Port.** 8101 (8100 is already used on the production server). Check: `ss -ltnp | grep ':8101 '`.
   If anything is listed, pick a free port and use it in `GINGER_PORT`, the Apache include,
   v2's `APP_SERVER_URL` and the commands below.
 - **Versions.** `mysql --version` (MariaDB 10.6+ or MySQL 8.0+) and `python3.13 --version`.
@@ -25,9 +25,9 @@ phone app ── HTTPS ──> Apache (ginger.<domain>) ──> 127.0.0.1:8100  
 
 ## 1. Subdomain and certificate
 
-1. cPanel (account `<cpuser>`) → **Domains** → create `ginger.<domain>`. Point its DNS `A` record at
+1. cPanel (account `<cpuser>`) → **Domains** → create `app.doaasohiel.com`. Point its DNS `A` record at
    the server if the zone is hosted elsewhere.
-2. WHM → **Manage AutoSSL** → run AutoSSL for `<cpuser>`. Wait until `https://ginger.<domain>` has a
+2. WHM → **Manage AutoSSL** → run AutoSSL for `<cpuser>`. Wait until `https://app.doaasohiel.com` has a
    valid certificate.
 3. cPanel → **Domains** → turn on **Force HTTPS Redirect** for it.
 
@@ -123,7 +123,7 @@ In **v2's** `.env`, set the other side and restart v2 the way you normally do:
 ```
 APP_LINK_SERVICE_TOKEN=<same as V2_SERVICE_TOKEN>
 V2_WEBHOOK_TOKEN=<same as V2_WEBHOOK_TOKEN>
-APP_SERVER_URL=http://127.0.0.1:8100
+APP_SERVER_URL=http://127.0.0.1:8101
 PUBLIC_BASE_URL=<public CRM address, used in payment links>
 APP_OTP_TEMPLATE_NAME=<approved WhatsApp authentication template>
 ```
@@ -146,7 +146,7 @@ systemctl status ginger --no-pager
 ## 6. Apache
 
 ```sh
-D=/etc/apache2/conf.d/userdata/ssl/2_4/<cpuser>/ginger.<domain>
+D=/etc/apache2/conf.d/userdata/ssl/2_4/<cpuser>/app.doaasohiel.com
 mkdir -p $D && cp /opt/ginger/current/deploy/apache-ginger.conf $D/ginger.conf
 /scripts/ensure_vhost_includes --user=<cpuser>
 apachectl configtest && /scripts/restartsrvc_httpd
@@ -161,18 +161,18 @@ Sign-in codes are limited per phone number only; add per-IP rate limiting (ModSe
 ## 7. Health check
 
 ```sh
-curl -fsS http://127.0.0.1:8100/api/v1/app-config                      # process is up
+curl -fsS http://127.0.0.1:8101/api/v1/app-config                      # process is up
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
-  -d '{"refresh_token":"x"}' http://127.0.0.1:8100/api/v1/auth/refresh  # 401 = database reachable
-curl -fsS https://ginger.<domain>/api/v1/app-config                     # through Apache
+  -d '{"refresh_token":"x"}' http://127.0.0.1:8101/api/v1/auth/refresh  # 401 = database reachable
+curl -fsS https://app.doaasohiel.com/api/v1/app-config                     # through Apache
 curl -s -o /dev/null -w '%{http_code}\n' -X POST \
-  https://ginger.<domain>/api/v1/internal/v2/events                     # must be 403
+  https://app.doaasohiel.com/api/v1/internal/v2/events                     # must be 403
 ```
 
 Then sign in from the app with your own number: the code must arrive on WhatsApp (this proves the v2
 link), and a test request sent from the app must show up in v2.
 
-Set `EXPO_PUBLIC_API_URL=https://ginger.<domain>` in `app/.env` for the mobile build.
+Set `EXPO_PUBLIC_API_URL=https://app.doaasohiel.com` in `app/.env` for the mobile build.
 
 ## 8. Logs
 
