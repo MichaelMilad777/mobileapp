@@ -1,6 +1,7 @@
 import pytest
 from sqlalchemy import select
 
+from app.config import Settings
 from app.models import OtpCode, RefreshToken
 from app.phones import normalize_phone
 
@@ -95,3 +96,59 @@ async def test_refresh_and_access_expiry(user, client, time):
     time.advance(days=60)
     r = await client.post("/auth/refresh", json={"refresh_token": user.tokens["refresh_token"]})
     assert r.status_code == 401
+
+
+REVIEW = {"review_phone": "+201500000000", "review_otp": "482913"}
+
+
+def _enable_review(app, **values):
+    config = app.state.settings
+    app.state.settings = Settings(_env_file=None, **{**config.model_dump(), **values})
+
+
+async def test_review_login_sends_nothing_and_accepts_only_its_code(app, client, caplog):
+    _enable_review(app, **REVIEW)
+    phone = "01500000000"
+    assert (await _request(client, phone)).status_code == 204
+    assert app.state.v2.sent_otps == []
+
+    def verify(code):
+        return client.post("/auth/otp/verify", json={"phone": phone, "code": code})
+
+    assert (await verify("000000")).status_code == 400
+    assert (await verify("482913")).status_code == 200
+    assert (await verify("482913")).status_code == 400  # single use, like any code
+    assert "store review login: code accepted" in caplog.text
+    assert "482913" not in caplog.text
+
+
+async def test_review_login_is_rate_limited(app, client):
+    _enable_review(app, **REVIEW)
+    phone = "01500000000"
+    await _request(client, phone)
+    for _ in range(5):
+        r = await client.post("/auth/otp/verify", json={"phone": phone, "code": "000000"})
+        assert r.status_code == 400
+    r = await client.post("/auth/otp/verify", json={"phone": phone, "code": "482913"})
+    assert r.status_code == 429
+    for expected in (204, 204, 429):
+        assert (await _request(client, phone)).status_code == expected
+
+
+async def test_review_login_leaves_other_phones_alone(app, client):
+    _enable_review(app, **REVIEW)
+    await _request(client)
+    assert app.state.v2.sent_otps[-1][0] == PHONE
+
+
+@pytest.mark.parametrize("values", [{}, {"review_phone": "01500000000"}, {"review_otp": "482913"}])
+async def test_review_login_needs_both_settings(app, client, values):
+    _enable_review(app, **values)
+    await _request(client, "01500000000")
+    assert app.state.v2.sent_otps[-1][0] == "01500000000"
+
+
+@pytest.mark.parametrize("values", [{"review_phone": "123"}, {"review_otp": "12345"}, {"review_otp": "abcdef"}])
+def test_review_settings_are_validated(values):
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, jwt_secret="x" * 40, **values)

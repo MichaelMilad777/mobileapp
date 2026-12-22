@@ -187,6 +187,30 @@ link), and a test request sent from the app must show up in v2.
 
 Set `EXPO_PUBLIC_API_URL=https://app.doaasohiel.com` in `app/.env` for the mobile build.
 
+## 7b. App store reviewer login (only while the app is in review)
+
+Apple and Google reviewers cannot receive the WhatsApp code. One dedicated phone can sign in with a
+fixed code; v2 is not asked to send anything for it.
+
+1. Choose the number: a mobile the company owns (01XXXXXXXXX) that no customer or staff account uses.
+   Do not invent one: it could belong to a real person.
+2. Make a code: `python3 -c "import secrets;print(f'{secrets.randbelow(10**6):06d}')"`
+3. Add `REVIEW_PHONE=` and `REVIEW_OTP=` to `/etc/ginger/ginger.env`, then `systemctl restart ginger`.
+4. Sign in once from the app with them, fill the profile with made-up data, and give the account a
+   paid plan so the reviewer can see every screen (no payment, no CRM order). Run in `mysql ginger`,
+   with your number:
+
+```sql
+INSERT INTO app_subscriptions (user_id, tier, crm_order_code, status, payment_method, payment_url, starts_at, ends_at)
+SELECT id, 'vip', CONCAT('REVIEW-', id, '-', UNIX_TIMESTAMP()), 'active', 'instapay', '',
+       UTC_TIMESTAMP(6), UTC_TIMESTAMP(6) + INTERVAL 180 DAY
+FROM app_users WHERE normalized_phone = '01XXXXXXXXX';
+```
+
+Every use is logged (`journalctl -u ginger | grep "store review"`). Sends and wrong attempts are
+limited like any phone. The number must never hold real customer data. To switch it off, empty both
+values and restart. A reviewer who tries "delete account" removes it: repeat step 4.
+
 ## 8. Logs
 
 ```sh

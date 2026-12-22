@@ -68,6 +68,7 @@ Production (systemd + Apache on cPanel): `../deploy/DEPLOY.md`.
 | `PRIVACY_POLICY_URL`, `TERMS_URL` | links shown in the app (`GET /api/v1/app-config`). Default: `<APP_PUBLIC_URL>/legal/privacy` and `<APP_PUBLIC_URL>/legal/terms` |
 | `V2_FAKE` | `1` = in-memory fake v2 (development only) |
 | `OTP_DEV_ECHO` | `1` = log the code instead of sending it (never in production) |
+| `REVIEW_PHONE`, `REVIEW_OTP` | store reviewer login: this phone signs in with this 6-digit code and nothing is sent. Both empty = off (`../deploy/DEPLOY.md`, 7b) |
 | `PUSH_ENABLED` | empty = real Expo pushes unless `V2_FAKE=1` |
 
 ## Database

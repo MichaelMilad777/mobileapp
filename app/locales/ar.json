@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSHealthShareUsageDescription": "بنقرأ خطواتك ووزنك من تطبيق «صحتي» (Apple Health) علشان تتابع تقدمك داخل Ginger. بنحفظهم على سيرفرات الشركة ومش بنستخدمهم في الإعلانات.",
+    "NSHealthUpdateUsageDescription": "Ginger بيقرأ الخطوات والوزن بس، ومش بيكتب أي بيانات في تطبيق «صحتي»."
+  }
+}

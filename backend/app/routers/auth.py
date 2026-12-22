@@ -36,7 +36,9 @@ async def request_otp(body: PhoneIn, db: AsyncSession = Depends(get_db), v2=Depe
                       config=Depends(get_config)):
     phone = _phone(body.phone)
     now = clock.now()
-    code = security.new_otp()
+    review = config.is_review_login(phone)
+    # The review code goes through the same storage, expiry, attempt and send limits as a real one.
+    code = config.review_otp if review else security.new_otp()
     row = OtpCode(normalized_phone=phone, code_hash=security.hash_otp(config.jwt_secret, phone, code),
                   expires_at=now + OTP_TTL, created_at=now)
     # Insert first, then count: concurrent requests cannot slip past the limit.
@@ -48,7 +50,9 @@ async def request_otp(body: PhoneIn, db: AsyncSession = Depends(get_db), v2=Depe
         await db.execute(delete(OtpCode).where(OtpCode.id == row.id))
         await db.commit()
         raise AppError(429, "طلبت الكود كتير. استنى ربع ساعة وحاول تاني.")
-    if config.otp_dev_echo:
+    if review:
+        log.warning("store review login: code requested for %s, nothing sent", phone)
+    elif config.otp_dev_echo:
         log.warning("OTP_DEV_ECHO code for %s: %s", phone, code)
     else:
         try:
@@ -85,11 +89,15 @@ async def verify_otp(body: OtpVerifyIn, db: AsyncSession = Depends(get_db), conf
     if counted.rowcount != 1:
         raise AppError(429, "محاولات كتير غلط. اطلب كود جديد.")
     if not security.same_secret(security.hash_otp(config.jwt_secret, phone, body.code.strip()), row.code_hash):
+        if config.is_review_login(phone):
+            log.warning("store review login: wrong code for %s", phone)
         raise wrong
     consumed = await db.execute(update(OtpCode).where(OtpCode.id == row.id, OtpCode.consumed_at.is_(None))
                                 .values(consumed_at=now))
     if consumed.rowcount != 1:
         raise wrong
+    if config.is_review_login(phone):
+        log.warning("store review login: code accepted for %s (%s)", phone, body.purpose or "login")
 
     user = await db.scalar(select(User).where(User.normalized_phone == phone))
     if body.purpose == "delete_account":

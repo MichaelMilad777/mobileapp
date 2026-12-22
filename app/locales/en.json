@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSHealthShareUsageDescription": "Ginger reads your steps and weight from Apple Health to show your progress. They are stored on our servers and never used for advertising.",
+    "NSHealthUpdateUsageDescription": "Ginger only reads your steps and weight. It does not write anything to Apple Health."
+  }
+}

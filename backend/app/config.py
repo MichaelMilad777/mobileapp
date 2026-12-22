@@ -3,6 +3,8 @@ from functools import lru_cache
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .phones import normalize_phone
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
@@ -20,6 +22,10 @@ class Settings(BaseSettings):
     v2_fake: bool = False
     otp_dev_echo: bool = False
     push_enabled: bool | None = None
+    # App store reviewers cannot receive WhatsApp codes: this one phone signs in with this fixed
+    # code and nothing is sent. Both empty (the default) or either one empty = disabled.
+    review_phone: str = ""
+    review_otp: str = ""
 
     @field_validator("jwt_secret")
     @classmethod
@@ -27,6 +33,28 @@ class Settings(BaseSettings):
         if len(value) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters")
         return value
+
+    @field_validator("review_phone")
+    @classmethod
+    def _review_phone(cls, value: str) -> str:
+        if not value.strip():
+            return ""
+        phone = normalize_phone(value)
+        if phone is None:
+            raise ValueError("REVIEW_PHONE must be an Egyptian mobile number, e.g. 01XXXXXXXXX")
+        return phone
+
+    @field_validator("review_otp")
+    @classmethod
+    def _review_otp(cls, value: str) -> str:
+        value = value.strip()
+        if value and not (len(value) == 6 and value.isascii() and value.isdigit()):
+            raise ValueError("REVIEW_OTP must be exactly 6 digits")
+        return value
+
+    def is_review_login(self, phone: str) -> bool:
+        """``phone`` is normalized (01XXXXXXXXX)."""
+        return bool(self.review_phone and self.review_otp) and phone == self.review_phone
 
     @property
     def v2_urls(self) -> list[str]:
