@@ -15,14 +15,14 @@ mobileapp/
 ## 2. Hard rules
 
 1. The app server NEVER reads or writes CRM tables (Customers, Orders, Products, ...).
-   It only touches tables prefixed `app_` in the same MySQL, with a DB user granted on `app_%` only.
+   It only touches tables prefixed `app_`, preferably in its own database that v2 reaches through views (`deploy/DEPLOY.md`), with a DB user that can reach nothing else.
 2. Everything about CRM customers, orders, products, payment links and WhatsApp sending
    goes through v2's server-to-server endpoints (docs/v2-contract.md) via one `V2Client`.
 3. Health data never leaves our servers. WhatsApp OTP messages carry only the code;
    payment gateway calls carry only amount/order/payer phone.
 4. Profile data is versioned: never UPDATE a profile row in place; insert a new version.
 5. Schema changes are additive SQL migration files (`backend/sql_migrations/NNN_name.sql`),
-   idempotent (`CREATE TABLE IF NOT EXISTS`), MySQL 8, utf8mb4.
+   idempotent (`CREATE TABLE IF NOT EXISTS`), MySQL 8.0+ or MariaDB 10.6+, utf8mb4.
 
 ## 3. Tiers
 
@@ -130,7 +130,7 @@ Scheduler (APScheduler inside the service, or a CLI run by cron — pick CLI `py
 
 ## 7. Config (backend env)
 
-`DATABASE_URL` (mysql+asyncmy, app-only user), `JWT_SECRET`, `V2_BASE_URL`, `V2_SERVICE_TOKEN`, `V2_WEBHOOK_TOKEN`, `APP_PUBLIC_URL` (public origin; `PRIVACY_POLICY_URL`/`TERMS_URL` default to `<APP_PUBLIC_URL>/legal/privacy` and `/legal/terms`, served by the app server), `V2_FAKE=1` (use in-memory fake V2Client for dev/tests), `OTP_DEV_ECHO=1` (log code instead of sending; never in prod).
+`DATABASE_URL` (mysql+asyncmy, app-only user), `JWT_SECRET`, `V2_BASE_URLS` (or `V2_BASE_URL`), `V2_SERVICE_TOKEN`, `V2_WEBHOOK_TOKEN`, `APP_PUBLIC_URL` (public origin; `PRIVACY_POLICY_URL`/`TERMS_URL` default to `<APP_PUBLIC_URL>/legal/privacy` and `/legal/terms`, served by the app server), `V2_FAKE=1` (use in-memory fake V2Client for dev/tests), `OTP_DEV_ECHO=1` (log code instead of sending; never in prod).
 
 ## 8. Tests
 

@@ -1,0 +1,18 @@
+# /etc/systemd/system/ginger-daily.service: renewal reminders and subscription expiry.
+[Unit]
+Description=Ginger daily job
+After=network-online.target mariadb.service mysqld.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ginger
+Group=ginger
+WorkingDirectory=/opt/ginger/current/backend
+EnvironmentFile=/etc/ginger/ginger.env
+ExecStart=/opt/ginger/current/venv/bin/python -m app.jobs.run_daily
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true

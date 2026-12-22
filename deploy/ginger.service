@@ -1,0 +1,25 @@
+# /etc/systemd/system/ginger.service  (template: see DEPLOY.md)
+[Unit]
+Description=Ginger app server
+After=network.target mariadb.service mysqld.service
+
+[Service]
+User=ginger
+Group=ginger
+WorkingDirectory=/opt/ginger/current/backend
+# Override GINGER_PORT in the environment file, and change the Apache include to match.
+Environment=GINGER_PORT=8100
+EnvironmentFile=/etc/ginger/ginger.env
+ExecStart=/opt/ginger/current/venv/bin/uvicorn app.asgi:app --host 127.0.0.1 --port ${GINGER_PORT} --workers 2
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

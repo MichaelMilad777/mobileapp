@@ -18,7 +18,7 @@ class UTCDateTime(TypeDecorator):
     cache_ok = True
 
     def load_dialect_impl(self, dialect):
-        if dialect.name == "mysql":
+        if dialect.name in ("mysql", "mariadb"):
             return dialect.type_descriptor(mysql.DATETIME(fsp=6))
         return dialect.type_descriptor(DateTime())
 
@@ -33,7 +33,7 @@ class UTCDateTime(TypeDecorator):
 
 def make_engine(url: str) -> AsyncEngine:
     kwargs: dict = {}
-    if url.startswith("mysql"):
+    if url.startswith(("mysql", "mariadb")):
         # READ COMMITTED: counts made after a row lock must see other requests' commits.
         kwargs = {"isolation_level": "READ COMMITTED", "pool_pre_ping": True, "pool_recycle": 3600}
     return create_async_engine(url, **kwargs)

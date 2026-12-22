@@ -1,8 +1,11 @@
 import json
+from pathlib import Path
 
 import httpx
 import pytest
 
+from app.config import Settings
+from app.db import make_engine
 from app.v2_client import V2Client, V2Error
 
 from .conftest import WEBHOOK
@@ -51,3 +54,16 @@ async def test_v2_client_requests():
     assert str(seen[0].url) == "http://127.0.0.1:8000/app-link/v1/otp/send"
     assert seen[0].headers["authorization"] == "Bearer svc"
     assert seen[1].url.raw_path == b"/app-link/v1/customers/C%201/active-plan?app_user_id=5"
+
+
+@pytest.mark.parametrize("url", ["mysql+asyncmy://u:p@127.0.0.1/db", "mariadb+asyncmy://u:p@127.0.0.1/db"])
+async def test_server_engines_use_read_committed(url):
+    engine = make_engine(url)
+    assert engine.sync_engine.dialect._on_connect_isolation_level == "READ COMMITTED"
+    await engine.dispose()
+
+
+def test_env_example_lists_every_setting():
+    text = (Path(__file__).parents[2] / "deploy" / ".env.example").read_text(encoding="utf-8")
+    listed = {line.split("=")[0] for line in text.splitlines() if "=" in line and not line.startswith("#")}
+    assert {name.upper() for name in Settings.model_fields} <= listed

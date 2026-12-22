@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite+aiosqlite:///./dev.db"
     jwt_secret: str
     v2_base_url: str = "http://127.0.0.1:8000"
+    v2_base_urls: str = ""  # comma-separated; when set, replaces v2_base_url
     v2_service_token: str = ""
     v2_webhook_token: str = ""
     public_pay_base_url: str = ""  # fallback only: v2 sends absolute payment URLs
@@ -26,6 +27,15 @@ class Settings(BaseSettings):
         if len(value) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters")
         return value
+
+    @property
+    def v2_urls(self) -> list[str]:
+        """v2 instances in the order they are tried."""
+        for raw in (self.v2_base_urls, self.v2_base_url):
+            urls = [u.strip().rstrip("/") for u in raw.split(",") if u.strip()]
+            if urls:
+                return list(dict.fromkeys(urls))
+        return ["http://127.0.0.1:8000"]
 
     @property
     def send_push(self) -> bool:

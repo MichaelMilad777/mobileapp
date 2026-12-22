@@ -16,7 +16,7 @@ log = logging.getLogger("app")
 
 
 def make_v2(settings: Settings):
-    return FakeV2Client() if settings.v2_fake else V2Client(settings.v2_base_url, settings.v2_service_token)
+    return FakeV2Client() if settings.v2_fake else V2Client(settings.v2_urls, settings.v2_service_token)
 
 
 def create_app(settings: Settings | None = None, *, engine=None, v2=None, pusher=None) -> FastAPI:

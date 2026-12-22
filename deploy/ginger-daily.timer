@@ -1,0 +1,10 @@
+# /etc/systemd/system/ginger-daily.timer
+[Unit]
+Description=Run the Ginger daily job every morning
+
+[Timer]
+OnCalendar=*-*-* 10:00:00 Africa/Cairo
+Persistent=true
+
+[Install]
+WantedBy=timers.target

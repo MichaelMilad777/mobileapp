@@ -1,4 +1,4 @@
--- MySQL 8.0.13+ / utf8mb4. Additive and idempotent. Only app_* tables.
+-- MySQL 8.0.13+ or MariaDB 10.6+ / utf8mb4. Additive and idempotent. Only app_* tables.
 -- All DATETIME values are UTC.
 
 CREATE TABLE IF NOT EXISTS app_users (

@@ -1,8 +1,10 @@
 # v2 ⇄ App server contract (server to server)
 
-Base: `V2_BASE_URL` (v2 FastAPI, called on 127.0.0.1 like the UEM link; requests with `X-Forwarded-For` are refused).
+Base: `V2_BASE_URLS`, comma-separated instances tried in order, or the single `V2_BASE_URL` (v2 FastAPI, called on 127.0.0.1 like the UEM link; requests with `X-Forwarded-For` are refused).
 Auth: `Authorization: Bearer <V2_SERVICE_TOKEN>`. JSON. Errors: `{detail}` with HTTP status.
 Phones: send `normalized_phone` = Egyptian local form `01XXXXXXXXX`.
+
+Failover: reads and `POST /orders` (which carries `idempotency_key`) move to the next instance on a connection error, timeout, 502 or 503. `POST /otp/send` and `POST /customers/link` move on only when the connection was never made.
 
 ## App server → v2 (prefix `/app-link/v1`)
 

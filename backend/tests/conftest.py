@@ -1,13 +1,15 @@
+import os
 from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from app import clock
 from app.config import Settings
-from app.db import Base
+from app.db import Base, make_engine
 from app.main import create_app
 from app.v2_client import FakeV2Client
 
@@ -40,11 +42,26 @@ def time(monkeypatch):
     return fake
 
 
+async def _test_engine():
+    """In-memory SQLite, or TEST_DATABASE_URL (MariaDB/MySQL with sql_migrations/*.sql already applied)."""
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        return engine
+    if "test" not in (make_url(url).database or ""):
+        raise RuntimeError("TEST_DATABASE_URL: the database name must contain 'test'; its rows are deleted")
+    engine = make_engine(url)
+    async with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            await conn.execute(table.delete())
+    return engine
+
+
 @pytest.fixture
 async def app(time):
-    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    engine = await _test_engine()
     settings = Settings(_env_file=None, jwt_secret="x" * 40, v2_webhook_token="test-webhook-token", v2_fake=True,
                         otp_dev_echo=False, public_pay_base_url="")
     application = create_app(settings, engine=engine, v2=FakeV2Client(), pusher=RecordingPusher())

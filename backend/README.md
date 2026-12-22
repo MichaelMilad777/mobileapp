@@ -33,7 +33,7 @@ Linux/macOS (on Windows use `.venv\Scripts\` instead of `.venv/bin/`):
 cd backend
 python -m venv .venv                    # Python 3.13
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env                    # then fill it in
+cp ../deploy/.env.example .env          # then fill it in
 .venv/bin/uvicorn app.asgi:app --host 127.0.0.1 --port 8100
 ```
 
@@ -52,13 +52,15 @@ Tests: `.venv/bin/python -m pytest -q` (SQLite + fake v2; no `.env` needed).
 Daily job (renewal reminders, expiry): `.venv/bin/python -m app.jobs.run_daily`, once a day from cron /
 Windows Task Scheduler, with `backend/` as the working directory (so `.env` is found).
 
+Production (systemd + Apache on cPanel): `../deploy/DEPLOY.md`.
+
 ## Environment
 
 | var | meaning |
 |---|---|
 | `DATABASE_URL` | `mysql+asyncmy://...` for the app-only DB user |
 | `JWT_SECRET` | required, at least 32 characters |
-| `V2_BASE_URL` | v2 on loopback |
+| `V2_BASE_URLS` | v2 instances on loopback, comma-separated, tried in order (`V2_BASE_URL`, one URL, still works) |
 | `V2_SERVICE_TOKEN` | app server → v2 |
 | `V2_WEBHOOK_TOKEN` | v2 → app server; empty refuses every webhook |
 | `PUBLIC_PAY_BASE_URL` | fallback only, for a relative `payment_url` from v2 (logs a warning) |
@@ -70,24 +72,23 @@ Windows Task Scheduler, with `backend/` as the working directory (so `.env` is f
 
 ## Database
 
-MySQL 8.0.13+. Apply as an admin, in order, before starting the server (all safe to re-run):
+MySQL 8.0+ or MariaDB 10.6+ (MySQL needs 8.0.13+ for the column defaults; tested on MariaDB 10.11
+and MySQL 8.0.46). Apply as an admin, in order, before starting the server (all safe to re-run):
 `mysql <db> < sql_migrations/001_init.sql`, then `mysql <db> < sql_migrations/002_account_deletion.sql`.
 All `DATETIME` values are **UTC**; anything else writing to `app_*` tables (v2 screens) must write UTC
 too, or omit the column and let the default fill it.
 
-MySQL cannot `GRANT` on a table-name wildcard such as `app_%`, so grant table by table
-(replace `crm_db`):
+The app server should have its own database, with views in v2's database for the staff screens
+(`../deploy/DEPLOY.md`, step 3).
 
-```sql
-CREATE USER 'app_server'@'127.0.0.1' IDENTIFIED BY '...';
--- generate the statements, then run its output:
-SELECT CONCAT('GRANT SELECT, INSERT, UPDATE, DELETE ON `', table_schema, '`.`', table_name,
-              '` TO ''app_server''@''127.0.0.1'';')
-FROM information_schema.tables
-WHERE table_schema = 'crm_db' AND table_name LIKE 'app\_%';
+To run the tests against a real server instead of SQLite, load both SQL files into an empty database
+whose name contains `test` (its rows are deleted), then:
+
+```sh
+TEST_DATABASE_URL='mysql+asyncmy://user:pass@127.0.0.1:3306/ginger_test?charset=utf8mb4' .venv/bin/python -m pytest -q
 ```
 
-`app_foods` and `app_meal_alternatives` only need `SELECT`.
+(MySQL 8 without TLS also needs `&allow_public_key_retrieval=true`.)
 
 ## Deployment notes
 
