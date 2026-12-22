@@ -18,6 +18,8 @@ Failover: reads and `POST /orders` (which carries `idempotency_key`) move to the
 | `GET /orders/{order_code}` | | `{order_code, paid: bool, paid_at, delivery_state, items:[{product_name, quantity}]}` |
 | `GET /customers/{cust_code}/active-plan?app_user_id=` | | `{items:[{item_key, product_name, instructions, dose, time_slots:[\"08:00\", ...]}], orders:[{order_code, starts_at, ends_at}]}` — union of products of every paid order whose 30 days are not over. |
 
+Fawaterk: v2 marks an order paid only after reading the invoice back (paid, EGP, at least the tier price), from the webhook or before the 72h cancel. The customer's browser returns to v2's `APP_PAYMENT_RETURN_URL` (`https://app.doaasohiel.com/pay/done?status=success|fail|pending`), a public page of the app server that only shows a message and links back with `ginger://`.
+
 ## v2 → App server
 
 `POST {APP_SERVER_URL}/api/v1/internal/v2/events`, `Authorization: Bearer <V2_WEBHOOK_TOKEN>`, body `{event_id, type, data}`. Retries with the same `event_id` are safe.

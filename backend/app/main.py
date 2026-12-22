@@ -9,7 +9,7 @@ from .config import Settings, get_settings
 from .db import make_engine, make_sessionmaker
 from .errors import AppError
 from .push import make_pusher
-from .routers import auth, content, internal, legal, me, paid, subscriptions, tracking
+from .routers import auth, content, internal, legal, me, paid, pay, subscriptions, tracking
 from .v2_client import FakeV2Client, V2Client, V2Error
 
 log = logging.getLogger("app")
@@ -56,4 +56,5 @@ def create_app(settings: Settings | None = None, *, engine=None, v2=None, pusher
     for module in (auth, me, tracking, content, paid, subscriptions, internal):
         app.include_router(module.router, prefix="/api/v1")
     app.include_router(legal.router)  # public web pages, outside the API prefix
+    app.include_router(pay.router)
     return app

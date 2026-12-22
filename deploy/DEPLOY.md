@@ -126,7 +126,20 @@ V2_WEBHOOK_TOKEN=<same as V2_WEBHOOK_TOKEN>
 APP_SERVER_URL=http://127.0.0.1:8101
 PUBLIC_BASE_URL=<public CRM address, used in payment links>
 APP_OTP_TEMPLATE_NAME=<approved WhatsApp authentication template>
+APP_OTP_TEMPLATE_LANGUAGE=<language of that template as approved by Meta, e.g. ar_EG>
 ```
+
+For online payment (Fawaterk), also in v2's `.env`:
+
+```
+FAWATERK_API_KEY=<dashboard API key; it also signs the webhook>
+FAWATERK_BASE_URL=https://app.fawaterk.com
+APP_PAYMENT_RETURN_URL=https://app.doaasohiel.com/pay/done
+```
+
+Leave `FAWATERK_VENDOR_KEY` unset. `PUBLIC_BASE_URL` must be reachable by Fawaterk: v2 sends
+`<PUBLIC_BASE_URL>/webhooks/fawaterk_json` with each invoice. `/pay/done` is served by this app
+server and only shows a message; v2 confirms the payment itself.
 
 `APP_SERVER_URL` must be the loopback address: webhooks sent through Apache are refused.
 

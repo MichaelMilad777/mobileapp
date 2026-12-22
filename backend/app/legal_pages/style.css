@@ -9,3 +9,5 @@
   a { color: #2c7653; }
   mark { background: #fff0c2; padding: 0 4px; border-radius: 4px; }
   .muted { color: #6b7c74; font-size: .9rem; }
+  .center { text-align: center; }
+  .button { display: inline-block; background: #2c7653; color: #fff; text-decoration: none; border-radius: 12px; padding: 10px 24px; }
