@@ -46,7 +46,7 @@ Each tier includes everything in the tiers above it. Paid tiers ship a physical 
 - `app_weight_logs`: id, user_id, weight_kg, source ENUM('manual','health','followup'), logged_at.
 - `app_water_logs`: id, user_id, day (DATE), ml.  (one row per add; sum per day)
 - `app_step_logs`: id, user_id, day, steps, source; unique (user_id, day, source).
-- `app_weekly_followups`: id, user_id, weight_kg, measurements_changed BOOL, measurements JSON (waist_cm, hips_cm, chest_cm, arm_cm, thigh_cm; all optional), notes TEXT, created_at. Also writes an app_weight_logs row.
+- `app_weekly_followups`: id, user_id, weight_kg, measurements_changed BOOL, measurements JSON (waist_cm, hips_cm, chest_cm, arm_cm, thigh_cm; all optional; the app sends only the toggle and leaves this null per owner), notes TEXT, created_at. Also writes an app_weight_logs row.
 - `app_cycle_profiles`: user_id PK, last_period_start DATE, cycle_length_days INT, period_length_days INT, updated_at.
 - `app_requests`: id, user_id, kind ENUM('request','complaint','inquiry'), body, status ENUM('open','answered','closed'), staff_reply, replied_by, replied_at, created_at. Limit applies to Pro only: 1 per rolling 7 days.
 - `app_chat_messages`: id, user_id, sender ENUM('customer','staff'), staff_user_id, body, created_at, read_at. Plus/VIP only.
