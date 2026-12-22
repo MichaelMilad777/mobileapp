@@ -1,4 +1,4 @@
-# تطبيق العملاء (Expo)
+# Ginger — تطبيق العملاء (Expo)
 
 Android + iOS app for the customer service described in `../docs/SPEC.md`. Arabic, RTL only.
 
@@ -10,12 +10,15 @@ cp .env.example .env          # set EXPO_PUBLIC_API_URL
 npx expo start
 ```
 
+To try it without the real services, run the demo server (`../backend/README.md`, "Local demo") and use the
+address it prints. A browser preview also works (`npx expo start --web`): a development aid only, not a
+target (tokens are kept in `localStorage`, no health sync or push).
+
 ## Environment
 
 | variable | when | meaning |
 |---|---|---|
 | `EXPO_PUBLIC_API_URL` | required | App server origin, e.g. `https://app.example.com` (`/api/v1` is added by the app). Inlined into the bundle: not a secret. On a real phone use the machine's LAN IP, not `localhost`. |
-| `APP_ID` | builds | iOS bundle id / Android package. Default `com.v2project.customerapp` is a **placeholder**. |
 | `EAS_PROJECT_ID` | builds with push | Needed by `getExpoPushTokenAsync`. |
 
 Release builds block plain `http://` on both platforms; production needs HTTPS.
@@ -38,7 +41,7 @@ Before store release:
 - Android push needs Firebase (`google-services.json`, `android.googleServicesFile`) and FCM credentials in EAS.
 - Health Connect access needs the Play Console health-data declaration and a privacy policy.
 - HealthKit needs the capability enabled on the Apple App ID.
-- The app name `رحلتي`, the icons and the bundle id are placeholders.
+- The app is `Ginger` (`com.ds.ginger`, scheme `ginger`), set in `app.config.ts`. The icons are still placeholders.
 
 ## Checks
 

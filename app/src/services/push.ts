@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import { pushApi } from '../api/endpoints';
+import * as SecureStore from './storage';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -23,7 +23,8 @@ export const getPushToken = (): Promise<string | null> => SecureStore.getItemAsy
 /** Best effort: push is optional and must never block the app. */
 export async function registerPush(): Promise<void> {
   try {
-    if (!Device.isDevice) return;
+    // Expo push needs a real iOS / Android device.
+    if (Platform.OS === 'web' || !Device.isDevice) return;
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'الإشعارات',

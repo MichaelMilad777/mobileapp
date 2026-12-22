@@ -1,6 +1,6 @@
-import * as SecureStore from 'expo-secure-store';
 
 import { disconnectHealth } from './health';
+import * as SecureStore from './storage';
 
 const OWNER_KEY = 'local_user_id';
 

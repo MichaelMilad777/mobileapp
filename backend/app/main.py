@@ -9,7 +9,7 @@ from .config import Settings, get_settings
 from .db import make_engine, make_sessionmaker
 from .errors import AppError
 from .push import make_pusher
-from .routers import auth, content, internal, me, paid, subscriptions, tracking
+from .routers import auth, content, internal, legal, me, paid, subscriptions, tracking
 from .v2_client import FakeV2Client, V2Client, V2Error
 
 log = logging.getLogger("app")
@@ -32,7 +32,7 @@ def create_app(settings: Settings | None = None, *, engine=None, v2=None, pusher
         await app.state.v2.close()
         await engine.dispose()
 
-    app = FastAPI(title="Customer app server", lifespan=lifespan)
+    app = FastAPI(title="Ginger app server", lifespan=lifespan)
     app.state.settings = settings
     app.state.sessionmaker = make_sessionmaker(engine)
     app.state.v2 = v2
@@ -55,4 +55,5 @@ def create_app(settings: Settings | None = None, *, engine=None, v2=None, pusher
 
     for module in (auth, me, tracking, content, paid, subscriptions, internal):
         app.include_router(module.router, prefix="/api/v1")
+    app.include_router(legal.router)  # public web pages, outside the API prefix
     return app

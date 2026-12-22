@@ -1,0 +1,11 @@
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f5faf7; color: #1f2d27; font: 16px/1.8 "Segoe UI", Tahoma, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  section { background: #fff; border: 1px solid #dde9e2; border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+  h1 { font-size: 1.6rem; line-height: 1.4; color: #2c7653; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; color: #2c7653; margin: 24px 0 8px; }
+  ul { padding-inline-start: 20px; }
+  a { color: #2c7653; }
+  mark { background: #fff0c2; padding: 0 4px; border-radius: 4px; }
+  .muted { color: #6b7c74; font-size: .9rem; }

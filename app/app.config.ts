@@ -1,15 +1,15 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-// Name and bundle identifiers are placeholders until the owner picks the store values.
-const APP_ID = process.env.APP_ID ?? 'com.v2project.customerapp';
+// iOS bundle identifier and Android package. Never change after the first store release.
+const APP_ID = 'com.ds.ginger';
 
 const HEALTH_TEXT = 'بنقرأ الخطوات والوزن من تطبيق الصحة علشان تتابع تقدمك.';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'رحلتي',
-  slug: 'customer-app',
-  scheme: 'customerapp',
+  name: 'Ginger',
+  slug: 'ginger',
+  scheme: 'ginger',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/icon.png',

@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Switch } from 'react-native';
 
 import { followupApi } from '../api/endpoints';
 import { keys } from '../api/hooks';
 import type { Measurements } from '../api/types';
+import { Toggle } from '../components/Toggle';
 import { TierGate } from '../components/Upgrade';
 import { Button, Card, ErrorText, Input, QueryState, Row, Screen, Txt } from '../components/ui';
-import { colors } from '../theme';
 import { formatDate, inRange, parseNumber } from '../utils/format';
 
 const FIELDS: { key: keyof Measurements; label: string }[] = [
@@ -63,7 +62,7 @@ function FollowupForm() {
       <Card>
         <Input label="وزنك الجديد (كيلو) - مطلوب" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" maxLength={6} />
         <Row>
-          <Switch value={changed} onValueChange={setChanged} trackColor={{ true: colors.primary }} accessibilityLabel="في تغيير في المقاسات" />
+          <Toggle value={changed} onValueChange={setChanged} accessibilityLabel="في تغيير في المقاسات" />
           <Txt>في تغيير في المقاسات</Txt>
         </Row>
         {changed

@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     v2_service_token: str = ""
     v2_webhook_token: str = ""
     public_pay_base_url: str = ""  # fallback only: v2 sends absolute payment URLs
+    app_public_url: str = ""  # public origin of this server; builds the default legal page links
     privacy_policy_url: str = ""
     terms_url: str = ""
     v2_fake: bool = False

@@ -1,4 +1,4 @@
-# Customer App — Technical Spec (v1)
+# Ginger (customer app) — Technical Spec (v1)
 
 Source of truth for product decisions: the plan doc "خطة تطبيق العملاء لأنظمة إنقاص الوزن".
 Code, identifiers and commits are in English. All user-facing text is Egyptian Arabic, RTL.
@@ -130,7 +130,7 @@ Scheduler (APScheduler inside the service, or a CLI run by cron — pick CLI `py
 
 ## 7. Config (backend env)
 
-`DATABASE_URL` (mysql+asyncmy, app-only user), `JWT_SECRET`, `V2_BASE_URL`, `V2_SERVICE_TOKEN`, `V2_WEBHOOK_TOKEN`, `V2_FAKE=1` (use in-memory fake V2Client for dev/tests), `OTP_DEV_ECHO=1` (log code instead of sending; never in prod).
+`DATABASE_URL` (mysql+asyncmy, app-only user), `JWT_SECRET`, `V2_BASE_URL`, `V2_SERVICE_TOKEN`, `V2_WEBHOOK_TOKEN`, `APP_PUBLIC_URL` (public origin; `PRIVACY_POLICY_URL`/`TERMS_URL` default to `<APP_PUBLIC_URL>/legal/privacy` and `/legal/terms`, served by the app server), `V2_FAKE=1` (use in-memory fake V2Client for dev/tests), `OTP_DEV_ECHO=1` (log code instead of sending; never in prod).
 
 ## 8. Tests
 

@@ -4,18 +4,17 @@ import * as Notifications from 'expo-notifications';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { AppState, I18nManager } from 'react-native';
+import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError } from '../api/client';
 import { AuthProvider, useAuth } from '../auth/AuthContext';
 import { RenewalModal } from '../components/RenewalModal';
 import { registerPush } from '../services/push';
+import { forceRtl } from '../services/rtl';
 import { colors, fonts } from '../theme';
 
-// Takes effect from the next launch in Expo Go; builds force it natively via expo-localization.
-I18nManager.allowRTL(true);
-I18nManager.forceRTL(true);
+forceRtl();
 
 void SplashScreen.preventAutoHideAsync();
 

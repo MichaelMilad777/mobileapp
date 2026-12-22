@@ -1,6 +1,29 @@
-# Customer app server
+# Ginger app server
 
 FastAPI service for the mobile app. Spec: `../docs/SPEC.md`, v2 contract: `../docs/v2-contract.md`.
+
+## Local demo (Windows)
+
+No MySQL, v2, WhatsApp or payment account needed. Install Python 3.13, then in Command Prompt:
+
+```bat
+cd backend
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python demo.py
+```
+
+Next time only `.venv\Scripts\activate` and `python demo.py`.
+
+- Sign in with any Egyptian mobile number (e.g. `01012345678`); the code is always `123456`.
+- Choosing a paid plan opens a test page with a pay button; no money is involved.
+- The window prints the address to put in `app/.env` as `EXPO_PUBLIC_API_URL`, so a phone on the same
+  Wi-Fi can reach the server (allow Python in the Windows Firewall prompt, private networks).
+- Data is kept in `backend/demo.db`; delete the file to start over. `DEMO_PORT` and `DEMO_PUBLIC_URL`
+  override the port (8000) and the printed address.
+- The demo refuses to start if `DATABASE_URL` (environment or `.env`) is not SQLite. Anyone on your network
+  can sign in while it runs, so use it for testing only.
 
 ## Run
 
@@ -39,7 +62,8 @@ Windows Task Scheduler, with `backend/` as the working directory (so `.env` is f
 | `V2_SERVICE_TOKEN` | app server → v2 |
 | `V2_WEBHOOK_TOKEN` | v2 → app server; empty refuses every webhook |
 | `PUBLIC_PAY_BASE_URL` | fallback only, for a relative `payment_url` from v2 (logs a warning) |
-| `PRIVACY_POLICY_URL`, `TERMS_URL` | links shown in the app (`GET /api/v1/app-config`) |
+| `APP_PUBLIC_URL` | public origin of this server, e.g. `https://app.example.com` |
+| `PRIVACY_POLICY_URL`, `TERMS_URL` | links shown in the app (`GET /api/v1/app-config`). Default: `<APP_PUBLIC_URL>/legal/privacy` and `<APP_PUBLIC_URL>/legal/terms` |
 | `V2_FAKE` | `1` = in-memory fake v2 (development only) |
 | `OTP_DEV_ECHO` | `1` = log the code instead of sending it (never in production) |
 | `PUSH_ENABLED` | empty = real Expo pushes unless `V2_FAKE=1` |
@@ -69,6 +93,8 @@ WHERE table_schema = 'crm_db' AND table_name LIKE 'app\_%';
 
 - The reverse proxy must set `X-Forwarded-For` on public requests (and should not expose
   `/api/v1/internal/` at all). v2 calls that path directly on loopback.
+- `/legal/privacy` and `/legal/terms` are public pages (files in `app/legal_pages/`): the proxy must
+  expose them. Fill the `[...]` placeholders (company name, e-mail, address, refund policy) before release.
 - OTP limits are per phone number. Add per-IP rate limiting at the proxy.
 
 ## Behaviour notes

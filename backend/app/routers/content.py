@@ -75,8 +75,14 @@ async def meal_alternatives(user: User = Depends(current_user), db: AsyncSession
 @router.get("/app-config")
 async def app_config(config=Depends(get_config)):
     """Public: what the app needs before sign-in."""
-    return {"tiers": tiers.tier_list(), "privacy_policy_url": config.privacy_policy_url or None,
-            "terms_url": config.terms_url or None}
+    base = config.app_public_url.rstrip("/")
+
+    def legal_url(explicit: str, page: str) -> str | None:
+        return explicit or (f"{base}/legal/{page}" if base else None)
+
+    return {"tiers": tiers.tier_list(),
+            "privacy_policy_url": legal_url(config.privacy_policy_url, "privacy"),
+            "terms_url": legal_url(config.terms_url, "terms")}
 
 
 @router.get("/tiers")

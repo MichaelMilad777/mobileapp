@@ -39,7 +39,7 @@ export default function Home() {
           <Card onPress={() => router.push('/tracking')}>
             <Txt variant="title">⚖️ وزنك</Txt>
             <Row>
-              <Stat label="آخر وزن" value={summary.data.last_weight?.weight_kg ?? '—'} unit="كيلو" />
+              <Stat label="آخر وزن" value={summary.data.last_weight?.weight_kg ?? me.data?.profile?.weight_kg ?? '—'} unit="كيلو" />
               <Stat label="مؤشر الكتلة" value={summary.data.bmi != null ? round1(summary.data.bmi) : '—'} unit="BMI" />
             </Row>
           </Card>

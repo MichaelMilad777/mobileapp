@@ -29,7 +29,8 @@ export default function Account() {
   return (
     <Screen refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
       <Card>
-        <Txt variant="title">{data.user.phone}</Txt>
+        {/* Local form: the leading "+" of the E.164 number jumps to the wrong side in RTL text. */}
+        <Txt variant="title">{data.user.normalized_phone}</Txt>
         {profile ? (
           <Txt variant="small">
             {profile.age} سنة • {profile.weight_kg} كيلو • {profile.height_cm} سم

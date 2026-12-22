@@ -1,5 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
-
+import * as SecureStore from '../services/storage';
 import type { TokenPair } from './types';
 
 const KEY = 'auth_tokens';

@@ -1,4 +1,3 @@
-import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import { trackingApi } from '../api/endpoints';
@@ -6,6 +5,7 @@ import { parseDate } from '../utils/format';
 import type { HealthService } from './health.types';
 import { healthConnect } from './healthConnect';
 import { healthKit } from './healthKit';
+import * as SecureStore from './storage';
 
 export type { HealthData, HealthService } from './health.types';
 

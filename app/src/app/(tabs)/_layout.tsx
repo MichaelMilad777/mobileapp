@@ -4,6 +4,7 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { type ComponentProps, useEffect } from 'react';
 import { AppState, type ColorValue, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { keys, useMe } from '../../api/hooks';
 import { useAuth } from '../../auth/AuthContext';
@@ -20,6 +21,7 @@ export default function TabsLayout() {
   const me = useMe();
   const { signOut } = useAuth();
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const hasProfile = Boolean(me.data?.profile);
 
   useEffect(() => {
@@ -52,8 +54,9 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: fonts.semibold },
-        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border },
+        // Cairo is taller than the system font: the default 49pt bar clips the labels.
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 18 },
+        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border, height: 64 + insets.bottom },
         headerTitleStyle: { fontFamily: fonts.bold, color: colors.text },
         headerStyle: { backgroundColor: colors.bg },
       }}
