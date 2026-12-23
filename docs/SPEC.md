@@ -35,14 +35,22 @@ mobileapp/
 
 Each tier includes everything in the tiers above it. Paid tiers ship a physical parcel (CRM order).
 
+**Package from company orders.** A user whose phone belongs to a CRM customer also gets a package from
+that customer's normal CRM orders (not app orders) delivered in the last 30 days: their total (price minus
+discount) of 1500+ → pro, 3000+ → plus, 5000+ → vip, until 30 days after the latest of those deliveries.
+Checked at every login and at `GET /me` when the last check is over an hour old (5 minutes after a failed
+one); if v2 cannot answer, the stored state stays. It is one `app_subscriptions` row per user with
+`source='crm'` (`crm_order_code = crm-<user id>`), expired when the total drops below 1500. The effective
+tier is still the highest active subscription, so it combines with app payments by the higher one.
+
 ## 4. Data model (app_* tables)
 
-- `app_users`: id, phone (E.164-ish, unique), normalized_phone (digits, Egyptian local form `01XXXXXXXXX`), crm_cust_code (nullable; set after v2 link), created_at, last_login_at, is_blocked.
+- `app_users`: id, phone (E.164-ish, unique), normalized_phone (digits, Egyptian local form `01XXXXXXXXX`), crm_cust_code (nullable; set after v2 link), created_at, last_login_at, is_blocked, crm_checked_at (nullable).
 - `app_otp_codes`: id, normalized_phone, code_hash, expires_at, attempts, consumed_at, created_at. Code: 6 digits, 5 min TTL, max 5 attempts, max 3 sends / 15 min / phone.
 - `app_refresh_tokens`: id, user_id, token_hash, expires_at (60 days), revoked_at, created_at. Access tokens: JWT HS256, 30 min.
 - `app_profile_versions`: id, user_id, version (int, per user), data JSON, source ENUM('app','crm'), changed_by (nullable staff id), created_at, is_current BOOL. Revert = insert a new version copying an old one's data.
   Profile JSON fields: age, gender ('male'|'female'), weight_kg, height_cm, marital_status, pregnant (bool), pregnancy_month (1-9|null), breastfeeding (bool), breastfeeding_months (int|null), diseases (text), daily_medications (text), governorate_id, area_id, address (text), health_consent_at (ISO).
-- `app_subscriptions`: id, user_id, tier, crm_order_code, status ENUM('awaiting_payment','active','expired','cancelled'), payment_method ENUM('vodafone_cash','instapay','fawaterk'), payment_url, starts_at, ends_at, created_at. Each paid order opens its own 30 days. User's effective tier = highest tier among active subscriptions, else free.
+- `app_subscriptions`: id, user_id, tier, crm_order_code, status ENUM('awaiting_payment','active','expired','cancelled'), payment_method ENUM('vodafone_cash','instapay','fawaterk','crm'), source ENUM('app','crm') default 'app', payment_url, starts_at, ends_at, created_at. Each paid order opens its own 30 days. User's effective tier = highest tier among active subscriptions, else free.
 - `app_weight_logs`: id, user_id, weight_kg, source ENUM('manual','health','followup'), logged_at.
 - `app_water_logs`: id, user_id, day (DATE), ml.  (one row per add; sum per day)
 - `app_step_logs`: id, user_id, day, steps, source; unique (user_id, day, source).
@@ -67,7 +75,7 @@ Auth
 - `POST /auth/refresh {refresh_token}` → new pair (rotate). `POST /auth/logout {refresh_token, expo_token?}`.
 
 Me / profile
-- `GET /me` → user, current profile, effective tier, active subscriptions, crm_linked.
+- `GET /me` → user, current profile, effective tier, `tier_source` (`app`, `crm` or null; a tie counts as `app`), active subscriptions (each with `source`), crm_linked.
 - `PUT /me/profile {..profile fields}` → inserts new version. Requires health_consent on first save.
 - `GET /me/profile/history` → versions (date + changed fields).
 - `GET /lookups/governorates`, `GET /lookups/areas?governorate_id=` → proxied from V2 (cache 1h).

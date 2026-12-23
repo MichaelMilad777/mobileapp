@@ -73,9 +73,10 @@ SQL
 cd /opt/ginger/current/backend
 mysql ginger < sql_migrations/001_init.sql
 mysql ginger < sql_migrations/002_account_deletion.sql
+mysql ginger < sql_migrations/003_crm_entitlement.sql
 ```
 
-Both files are safe to run again.
+All are safe to run again.
 
 **Connect v2 to these tables.** v2's staff screens (requests, chat, follow-ups, profiles, foods) read
 and write them by name in v2's own database, so add views there:
@@ -88,7 +89,7 @@ sed 's/__V2_DB__/<v2db>/g; s/__APP_DB__/ginger/g' /opt/ginger/current/deploy/sql
 ```
 
 v2's database user needs its usual rights on `<v2db>.*`, which cover the views. If it only has
-table-by-table grants, grant it `SELECT, INSERT, UPDATE, DELETE` on these seven views.
+table-by-table grants, grant it `SELECT, INSERT, UPDATE, DELETE` on these eight views.
 
 Backups: a database created from the shell does not belong to any cPanel account, so account backups
 skip it. Add `mysqldump --single-transaction ginger` to the server's backups.
@@ -227,6 +228,17 @@ rolling restart. `v2 call failed` means none could serve it.
 
 ## 9. Update and rollback
 
+**Company-order packages and the app users screen** (this order matters):
+
+1. App server: `mysql ginger < sql_migrations/003_crm_entitlement.sql` (the running old code keeps working).
+2. v2's database, as the database admin: `mysql <v2db> < v2/backend/sql_migrations/049_app_subscriptions_view.sql`.
+   It creates the `app_subscriptions` view over `ginger` and does nothing if the view exists or `ginger`
+   is named differently (then use `v2_views.sql`). Check: `mysql <v2db> -e 'SELECT source FROM app_subscriptions LIMIT 1'`.
+   Also run `v2_views.sql` again so that the `app_users` view picks up the new column (optional for v2).
+   If v2's database user has table-by-table grants, grant it `SELECT` on the new view.
+3. Deploy and restart v2 (new endpoint and screen), then the app server. An app server that is newer than
+   v2 only logs `CRM orders check failed` and changes nothing.
+
 Update: repeat "User and code" from `git archive` on (skip `useradd`), run any new SQL files (then
 `v2_views.sql` again if columns changed), `systemctl restart ginger`, and run the health check. The
 restart interrupts the service for a few seconds.
@@ -239,7 +251,11 @@ ln -sfn /opt/ginger/releases/<previous> /opt/ginger/current
 systemctl restart ginger
 ```
 
-Migrations only add tables and columns, so older code keeps working with the newer database.
+Migrations only add tables and columns, so older code keeps working with the newer database. One exception: code from
+before company-order packages cannot read an active row with `payment_method='crm'`, so when rolling
+back past it, first run
+`mysql ginger -e "UPDATE app_subscriptions SET status='expired' WHERE source='crm'"`
+(the next release restores them at the next check).
 
 To take the app server offline entirely: `systemctl disable --now ginger ginger-daily.timer`, remove
 the Apache include, then `/scripts/rebuildhttpdconf && /scripts/restartsrvc_httpd`. v2 is unaffected
