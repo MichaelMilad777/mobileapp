@@ -3,7 +3,7 @@ from datetime import timedelta
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import profiles
@@ -68,7 +68,8 @@ async def checkout(body: CheckoutIn, user: User = Depends(current_user), db: Asy
 @router.get("/subscriptions")
 async def list_subscriptions(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     rows = await db.scalars(select(Subscription)
-                            .where(Subscription.user_id == user.id, Subscription.payment_url != "")
+                            .where(Subscription.user_id == user.id,
+                                   or_(Subscription.payment_url != "", Subscription.source == "crm"))
                             .order_by(Subscription.id.desc()))
     return [subscription_out(s) for s in rows]
 

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Header, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import account, clock, notifications, profiles, security, tiers
+from .. import account, clock, crm_entitlement, notifications, profiles, security, tiers
 from ..deps import current_user, get_config, get_db, get_v2
 from ..errors import AppError
 from ..models import ProfileVersion, User
@@ -16,10 +16,12 @@ LOOKUP_TTL = 3600
 
 
 @router.get("/me")
-async def me(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+async def me(user: User = Depends(current_user), db: AsyncSession = Depends(get_db), v2=Depends(get_v2)):
+    await crm_entitlement.sync(db, v2, user)
     subs = await tiers.active_subscriptions(db, user.id)
     profile = await profiles.current_profile(db, user.id)
     result = {"user": user_out(user), "profile": profile_out(profile), "tier": tiers.highest_tier(subs),
+              "tier_source": tiers.tier_source(subs),
               "subscriptions": [subscription_out(s) for s in subs], "crm_linked": bool(user.crm_cust_code)}
     # Last: a lost race on the one-shot marker rolls back and expires the loaded rows.
     result["pending_modal"] = await notifications.take_pending_modal(db, user.id, subs)

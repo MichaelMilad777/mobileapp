@@ -13,3 +13,4 @@ CREATE OR REPLACE VIEW `__V2_DB__`.`app_requests` AS SELECT * FROM `__APP_DB__`.
 CREATE OR REPLACE VIEW `__V2_DB__`.`app_chat_messages` AS SELECT * FROM `__APP_DB__`.`app_chat_messages`;
 CREATE OR REPLACE VIEW `__V2_DB__`.`app_foods` AS SELECT * FROM `__APP_DB__`.`app_foods`;
 CREATE OR REPLACE VIEW `__V2_DB__`.`app_meal_alternatives` AS SELECT * FROM `__APP_DB__`.`app_meal_alternatives`;
+CREATE OR REPLACE VIEW `__V2_DB__`.`app_subscriptions` AS SELECT * FROM `__APP_DB__`.`app_subscriptions`;

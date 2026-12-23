@@ -28,6 +28,7 @@ class V2(Protocol):
     async def create_app_order(self, payload: dict, *, idempotency_key: str) -> dict: ...
     async def get_order(self, order_code: str) -> dict: ...
     async def active_plan(self, cust_code: str, app_user_id: int) -> dict: ...
+    async def crm_entitlement(self, app_user_id: int, normalized_phone: str) -> dict: ...
     async def close(self) -> None: ...
 
 
@@ -98,6 +99,11 @@ class V2Client:
         return await self._call("GET", f"/customers/{quote(cust_code, safe='')}/active-plan",
                                 params={"app_user_id": app_user_id})
 
+    async def crm_entitlement(self, app_user_id: int, normalized_phone: str) -> dict:
+        # Safe to repeat: v2 only reads orders and stores the same customer link.
+        return await self._call("POST", "/customers/crm-entitlement", repeatable=True,
+                                json={"app_user_id": app_user_id, "normalized_phone": normalized_phone})
+
     async def close(self) -> None:
         await self._http.aclose()
 
@@ -115,6 +121,8 @@ class FakeV2Client:
              "dose": "1", "time_slots": ["08:00", "20:00"]},
         ]
         self.fail = False
+        self.entitlement: dict = {"cust_code": None, "orders": [], "total": 0, "last_delivered_at": None}
+        self.entitlement_calls: list[int] = []
 
     def _check(self) -> None:
         if self.fail:
@@ -156,6 +164,11 @@ class FakeV2Client:
     async def active_plan(self, cust_code: str, app_user_id: int) -> dict:
         self._check()
         return {"items": self.plan_items, "orders": []}
+
+    async def crm_entitlement(self, app_user_id: int, normalized_phone: str) -> dict:
+        self._check()
+        self.entitlement_calls.append(app_user_id)
+        return self.entitlement
 
     async def close(self) -> None:
         pass

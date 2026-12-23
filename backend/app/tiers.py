@@ -54,6 +54,18 @@ def highest_tier(subscriptions: list[Subscription]) -> str:
     return max((s.tier for s in subscriptions), key=rank, default="free")
 
 
+def tier_source(subscriptions: list[Subscription]) -> str | None:
+    """Where the effective tier comes from: "app", "crm" or None (free). A tie counts as paid in the app."""
+    best = highest_tier(subscriptions)
+    sources = {s.source for s in subscriptions if s.tier == best}
+    return ("app" if "app" in sources else "crm") if sources else None
+
+
+def tier_for_total(total: float) -> str | None:
+    """The package an amount of delivered company orders is worth."""
+    return max((t for t in ORDER[1:] if total >= PRICES[t]), key=rank, default=None)
+
+
 def require_tier(minimum: str):
     async def dependency(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)) -> str:
         tier = highest_tier(await active_subscriptions(db, user.id))

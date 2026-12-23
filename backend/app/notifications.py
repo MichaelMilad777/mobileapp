@@ -20,10 +20,16 @@ async def mark(db: AsyncSession, user_id: int, kind: str, ref: str) -> bool:
         return False
 
 
+def ref_of(subscription_id: int, source: str, ends_at) -> str:
+    """Marker ref of one subscription period. The CRM row is reused, so its end date is part of it."""
+    return f"{subscription_id}:{ends_at:%Y%m%d}" if source == "crm" else str(subscription_id)
+
+
 async def take_pending_modal(db: AsyncSession, user_id: int, active: list[Subscription]) -> str | None:
     """Return 'renewal' or 'expired' once. `active` is ordered by ends_at."""
     if active:
-        kind, value, ref = MODAL_RENEWAL, "renewal", str(active[-1].id)
+        last = active[-1]
+        kind, value, ref = MODAL_RENEWAL, "renewal", ref_of(last.id, last.source, last.ends_at)
     else:
         kind, value = MODAL_EXPIRED, "expired"
         ref = await db.scalar(select(NotificationSent.ref).where(

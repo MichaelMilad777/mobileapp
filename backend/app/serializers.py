@@ -19,7 +19,7 @@ def subscription_out(s: Subscription) -> dict:
         status = "expired"  # the daily job has not run yet
     return {"id": s.id, "tier": s.tier, "status": status, "payment_method": s.payment_method,
             "payment_url": s.payment_url if status == "awaiting_payment" else None,
-            "order_code": s.crm_order_code, "starts_at": s.starts_at, "ends_at": s.ends_at,
+            "order_code": s.crm_order_code, "source": s.source, "starts_at": s.starts_at, "ends_at": s.ends_at,
             "created_at": s.created_at}
 
 

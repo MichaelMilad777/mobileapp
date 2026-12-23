@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .. import clock, security
+from .. import clock, crm_entitlement, security
 from ..deps import get_config, get_db, get_v2
 from ..errors import AppError
 from ..models import OtpCode, PushToken, RefreshToken, User
@@ -77,7 +77,8 @@ async def _issue_tokens(db: AsyncSession, secret: str, user_id: int) -> dict:
 
 
 @router.post("/otp/verify")
-async def verify_otp(body: OtpVerifyIn, db: AsyncSession = Depends(get_db), config=Depends(get_config)):
+async def verify_otp(body: OtpVerifyIn, db: AsyncSession = Depends(get_db), config=Depends(get_config),
+                     v2=Depends(get_v2)):
     phone = _phone(body.phone, config)
     now = clock.now()
     wrong = AppError(400, "الكود غير صحيح أو انتهت صلاحيته.")
@@ -125,7 +126,9 @@ async def verify_otp(body: OtpVerifyIn, db: AsyncSession = Depends(get_db), conf
     user.last_login_at = now
     tokens = await _issue_tokens(db, config.jwt_secret, user.id)
     await db.commit()
-    return {**tokens, "user": user_out(user), "is_new": is_new}
+    result = {**tokens, "user": user_out(user), "is_new": is_new}
+    await crm_entitlement.sync(db, v2, user, force=True)
+    return result
 
 
 @router.post("/refresh")

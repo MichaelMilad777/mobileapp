@@ -38,6 +38,7 @@ class User(Base):
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     is_blocked: Mapped[bool] = mapped_column(Boolean, default=False)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)  # anonymized (002 migration)
+    crm_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)  # last CRM orders check (003)
 
 
 class OtpCode(Base):
@@ -83,7 +84,9 @@ class Subscription(Base):
     crm_order_code: Mapped[str] = mapped_column(String(64), unique=True)
     status: Mapped[str] = mapped_column(
         _enum("awaiting_payment", "active", "expired", "cancelled"), default="awaiting_payment")
-    payment_method: Mapped[str] = mapped_column(_enum("vodafone_cash", "instapay", "fawaterk"))
+    payment_method: Mapped[str] = mapped_column(_enum("vodafone_cash", "instapay", "fawaterk", "crm"))
+    # "crm": granted for delivered company orders (crm_entitlement.py), one row per user.
+    source: Mapped[str] = mapped_column(_enum("app", "crm"), default="app")
     payment_url: Mapped[str] = mapped_column(Text)
     starts_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
