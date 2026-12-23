@@ -60,7 +60,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-localization', { supportsRTL: true, forcesRTL: true }],
     // Health Connect requires Android 8 (API 26) or newer.
     ['expo-build-properties', { android: { minSdkVersion: 26 } }],
-    ['react-native-health', { healthSharePermission: HEALTH_READ_TEXT, healthUpdatePermission: HEALTH_WRITE_TEXT }],
+    // Read only, no background delivery. Adds the HealthKit entitlement and both prompts.
+    [
+      '@kingstinct/react-native-healthkit',
+      { NSHealthShareUsageDescription: HEALTH_READ_TEXT, NSHealthUpdateUsageDescription: HEALTH_WRITE_TEXT, background: false },
+    ],
     // Keep before react-native-health-connect (see the plugin).
     ['./plugins/withHealthRationale', { url: PRIVACY_URL }],
     'react-native-health-connect',
