@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { appConfigApi, getMe } from './endpoints';
 import type { Tier } from './types';
 
+export const CRM_PACKAGE_LABEL = 'باقتك من طلبك من الشركة';
+
 export const keys = {
   me: ['me'] as const,
   summary: ['summary'] as const,

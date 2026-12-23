@@ -4,6 +4,7 @@ export type Tier = 'free' | 'pro' | 'plus' | 'vip';
 export type Gender = 'male' | 'female';
 export type MaritalStatus = 'single' | 'married' | 'divorced' | 'widowed';
 export type PaymentMethod = 'vodafone_cash' | 'instapay' | 'fawaterk';
+export type SubscriptionSource = 'app' | 'crm';
 export type RequestKind = 'request' | 'complaint' | 'inquiry';
 export type PendingModal = 'renewal' | 'expired';
 
@@ -50,7 +51,9 @@ export interface Subscription {
   id: number;
   tier: Tier;
   status: 'awaiting_payment' | 'active' | 'expired' | 'cancelled';
-  payment_method: PaymentMethod;
+  /** "crm": granted for orders bought from the company, not paid in the app. */
+  payment_method: PaymentMethod | 'crm';
+  source: SubscriptionSource;
   payment_url: string | null;
   order_code: string;
   starts_at: string | null;
@@ -62,6 +65,7 @@ export interface Me {
   user: User;
   profile: Profile | null;
   tier: Tier;
+  tier_source: SubscriptionSource | null;
   subscriptions: Subscription[];
   crm_linked: boolean;
   pending_modal: PendingModal | null;

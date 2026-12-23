@@ -1,6 +1,6 @@
 import { type Href, router } from 'expo-router';
 
-import { hasTier, TIER_NAMES, useMe } from '../../api/hooks';
+import { CRM_PACKAGE_LABEL, hasTier, TIER_NAMES, useMe } from '../../api/hooks';
 import type { Tier } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { LegalLinks } from '../../components/LegalLinks';
@@ -39,7 +39,13 @@ export default function Account() {
       </Card>
       {link('✏️ تعديل بياناتي', '/profile-wizard')}
       {link('🕘 سجل التعديلات', '/history')}
-      {link('⭐ اشتراكي', '/subscription', `باقة ${TIER_NAMES[data.tier]}${endsAt ? ` - لحد ${formatDate(endsAt)}` : ''}`)}
+      {link(
+        '⭐ اشتراكي',
+        '/subscription',
+        `باقة ${TIER_NAMES[data.tier]}${endsAt ? ` - لحد ${formatDate(endsAt)}` : ''}${
+          data.tier_source === 'crm' ? `\n${CRM_PACKAGE_LABEL}` : ''
+        }`,
+      )}
       {gated('pro', '📨 طلباتي وشكاوي', '/requests')}
       {gated('plus', '💬 الشات مع الدعم', '/chat')}
       {profile?.gender === 'female' ? gated('pro', '🌸 الدورة واحتباس المياه', '/cycle') : null}

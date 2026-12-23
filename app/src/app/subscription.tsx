@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 
 import { subscriptionsApi } from '../api/endpoints';
-import { keys, TIER_NAMES, useMe } from '../api/hooks';
+import { CRM_PACKAGE_LABEL, keys, TIER_NAMES, useMe } from '../api/hooks';
 import type { Subscription } from '../api/types';
 import { TierList } from '../components/Upgrade';
 import { Card, QueryState, Screen, Txt } from '../components/ui';
@@ -27,6 +27,7 @@ export default function SubscriptionScreen() {
       }}
     >
       <Txt variant="title">باقتك الحالية: {TIER_NAMES[me.data?.tier ?? 'free']}</Txt>
+      {me.data?.tier_source === 'crm' ? <Txt variant="small">🎁 {CRM_PACKAGE_LABEL}</Txt> : null}
       <Txt variant="small">الاشتراك شهر ومش بيتجدد تلقائي.</Txt>
       <TierList onChoose={(tier) => router.push({ pathname: '/checkout', params: { tier } })} />
 
@@ -38,6 +39,7 @@ export default function SubscriptionScreen() {
           <Txt>
             باقة {TIER_NAMES[s.tier]} - {STATUS[s.status]}
           </Txt>
+          {s.source === 'crm' ? <Txt variant="small">من طلبك من الشركة</Txt> : null}
           {s.starts_at ? (
             <Txt variant="small">
               من {formatDate(s.starts_at)} لحد {formatDate(s.ends_at)}
