@@ -124,7 +124,7 @@ Scheduler (APScheduler inside the service, or a CLI run by cron — pick CLI `py
   - حسابي: profile + history, subscription, requests (pro+), chat (plus+), cycle (pro+, women).
 - Locked features show a lock + upgrade sheet listing tiers (from `GET /tiers`).
 - Checkout: choose tier + method → open `payment_url` in browser (expo-web-browser) → poll `GET /me` on return.
-- Health: `@kingstinct/react-native-healthkit` (iOS HealthKit) and `react-native-health-connect` (Android) for steps + weight read; requires a dev build (not Expo Go) — wire behind a `health` service with a no-op fallback.
+- Health: `react-native-health` (iOS HealthKit) and `react-native-health-connect` (Android) for steps + weight read; requires a dev build (not Expo Go) — wire behind a `health` service with a no-op fallback.
 - Push: expo-notifications; register token after login. Renewal/expiry modal driven by `pending_modal` from `/me`.
 - API base URL from `app.config.ts` extra / `EXPO_PUBLIC_API_URL`.
 

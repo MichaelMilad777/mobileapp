@@ -1,82 +1,69 @@
-import { Platform } from 'react-native';
+import { NativeModules } from 'react-native';
+import type { HealthValue } from 'react-native-health';
 
 import { dayString } from '../utils/format';
 import type { HealthService } from './health.types';
 
-type HealthKit = typeof import('@kingstinct/react-native-healthkit');
+type Callback<T> = (error: unknown, result: T) => void;
 
-const STEPS = 'HKQuantityTypeIdentifierStepCount';
-const WEIGHT = 'HKQuantityTypeIdentifierBodyMass';
-
-// Loaded lazily: importing the package throws where the native module is not built in.
-function load(): HealthKit | null {
-  if (Platform.OS !== 'ios') return null;
-  try {
-    return require('@kingstinct/react-native-healthkit') as HealthKit;
-  } catch {
-    return null;
-  }
+interface AppleHealthKit {
+  isAvailable(cb: Callback<boolean>): void;
+  initHealthKit(options: { permissions: { read: string[]; write: string[] } }, cb: (error: unknown) => void): void;
+  getDailyStepCountSamples(options: { startDate: string; endDate: string }, cb: Callback<HealthValue[]>): void;
+  getLatestWeight(options: { unit: string }, cb: Callback<HealthValue | null>): void;
 }
 
+// Read the native module directly: the package's JS wrapper copies it with Object.assign,
+// which drops the methods under React Native's interop layer.
+const native = (): AppleHealthKit | undefined => {
+  const mod = (NativeModules as { AppleHealthKit?: AppleHealthKit }).AppleHealthKit;
+  return mod && typeof mod.initHealthKit === 'function' ? mod : undefined;
+};
+
 export const healthKit: HealthService = {
-  async isAvailable() {
-    const hk = load();
-    if (!hk) return false;
-    try {
-      return hk.isHealthDataAvailable();
-    } catch {
-      return false;
-    }
+  isAvailable() {
+    const kit = native();
+    if (!kit) return Promise.resolve(false);
+    return new Promise((resolve) => kit.isAvailable((error, ok) => resolve(!error && ok)));
   },
 
-  async requestPermissions() {
-    const hk = load();
-    if (!hk) return false;
-    try {
-      return await hk.requestAuthorization({ toRead: [STEPS, WEIGHT] });
-    } catch {
-      return false;
-    }
+  requestPermissions() {
+    const kit = native();
+    if (!kit) return Promise.resolve(false);
+    return new Promise((resolve) =>
+      kit.initHealthKit({ permissions: { read: ['StepCount', 'Weight'], write: [] } }, (error) => resolve(!error)),
+    );
   },
 
   async read(days) {
-    const hk = load();
-    if (!hk) return { days: [], latestWeight: null };
+    const kit = native();
+    if (!kit) return { days: [], latestWeight: null };
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     start.setDate(start.getDate() - (days - 1));
 
-    const totals: { day: string; steps: number }[] = [];
-    try {
-      const buckets = await hk.queryStatisticsCollectionForQuantity(
-        STEPS,
-        ['cumulativeSum'],
-        start, // anchor: buckets begin at local midnight
-        { day: 1 },
-        { filter: { date: { startDate: start, endDate: new Date() } }, unit: 'count' },
-      );
-      for (const bucket of buckets) {
-        if (bucket.startDate && bucket.sumQuantity) {
-          totals.push({ day: dayString(bucket.startDate), steps: Math.round(bucket.sumQuantity.quantity) });
-        }
-      }
-    } catch {
-      // steps could not be read
+    const samples = await new Promise<HealthValue[]>((resolve) =>
+      kit.getDailyStepCountSamples(
+        { startDate: start.toISOString(), endDate: new Date().toISOString() },
+        (error, result) => resolve(error ? [] : result),
+      ),
+    );
+    const totals = new Map<string, number>();
+    for (const s of samples) {
+      const day = dayString(new Date(s.startDate));
+      totals.set(day, (totals.get(day) ?? 0) + s.value);
     }
 
-    let latestWeight = null;
-    try {
-      const sample = await hk.getMostRecentQuantitySample(WEIGHT, 'kg');
-      if (sample) {
-        latestWeight = {
-          weight_kg: Math.round(sample.quantity * 10) / 10,
-          logged_at: sample.startDate.toISOString(),
-        };
-      }
-    } catch {
-      // weight could not be read
-    }
+    // HealthKit has no kilogram unit option here, so read grams and convert.
+    const weight = await new Promise<HealthValue | null>((resolve) =>
+      kit.getLatestWeight({ unit: 'gram' }, (error, result) => resolve(error ? null : result)),
+    );
 
-    return { days: totals, latestWeight };
+    return {
+      days: [...totals].map(([day, steps]) => ({ day, steps: Math.round(steps) })),
+      latestWeight: weight?.value
+        ? { weight_kg: Math.round(weight.value / 100) / 10, logged_at: new Date(weight.startDate).toISOString() }
+        : null,
+    };
   },
 };
