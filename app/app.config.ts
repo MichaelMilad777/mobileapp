@@ -17,7 +17,7 @@ const GOOGLE_SERVICES = process.env.GOOGLE_SERVICES_JSON;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Ginger',
+  name: 'Ginger World',
   slug: 'ginger',
   scheme: 'ginger',
   version: '1.0.0',

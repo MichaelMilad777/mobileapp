@@ -67,7 +67,7 @@ function Wizard({ initial }: { initial: Profile | null }) {
   const female = gender === 'female';
 
   const stepValid = [
-    inRange(ageN, 10, 100) && Number.isInteger(ageN) && gender !== null && inRange(weightN, 30, 350) && inRange(heightN, 100, 230) && marital !== null,
+    inRange(ageN, 18, 100) && Number.isInteger(ageN) && gender !== null && inRange(weightN, 30, 350) && inRange(heightN, 100, 230) && marital !== null,
     !female || ((!pregnant || pregnancyMonth !== null) && (!breastfeeding || (inRange(monthsN, 0, 48) && Number.isInteger(monthsN)))),
     governorate !== null && area !== null && address.trim().length >= 5 && consent,
   ][step];

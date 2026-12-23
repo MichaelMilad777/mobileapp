@@ -25,7 +25,7 @@ class LogoutIn(RefreshIn):
 
 
 class ProfileIn(BaseModel):
-    age: int = Field(ge=10, le=100)
+    age: int = Field(ge=18, le=100)
     gender: Gender
     weight_kg: float = Field(ge=25, le=400)
     height_cm: float = Field(ge=100, le=250)
