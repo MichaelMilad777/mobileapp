@@ -1,0 +1,26 @@
+# What EAS Build must not upload. This file replaces every .gitignore for the upload,
+# so the app's own ignores are repeated here.
+/backend/
+/deploy/
+/docs/
+/expo-qr.png
+node_modules/
+.expo/
+/app/ios/
+/app/android/
+/app/dist/
+/app/web-build/
+.env
+.env.*
+!.env.example
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+*.tsbuildinfo
+npm-debug.*
+.DS_Store
