@@ -112,7 +112,7 @@ function Wizard({ initial }: { initial: Profile | null }) {
 
       {step === 0 ? (
         <>
-          <Input label="السن" value={age} onChangeText={setAge} keyboardType="number-pad" maxLength={3} />
+          <Input label="السن (18 سنة أو أكتر)" value={age} onChangeText={setAge} keyboardType="number-pad" maxLength={3} />
           <Chips
             label="النوع"
             value={gender}

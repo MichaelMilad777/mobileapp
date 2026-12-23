@@ -64,7 +64,7 @@ export default function DailyCalories() {
       <Button
         title="احسب"
         loading={calc.isPending}
-        disabled={!inRange(a, 10, 100) || !gender || !inRange(w, 30, 350) || !inRange(h, 100, 230) || !activity}
+        disabled={!inRange(a, 18, 100) || !gender || !inRange(w, 30, 350) || !inRange(h, 100, 230) || !activity}
         onPress={() => calc.mutate()}
       />
       <ErrorText error={calc.error} />

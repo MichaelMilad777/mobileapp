@@ -4,8 +4,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const APP_ID = 'com.ds.ginger';
 
 // iOS permission prompts. The per-language versions are in locales/*.json; keep ar.json in step.
-const HEALTH_READ_TEXT = 'بنقرأ خطواتك ووزنك من تطبيق «صحتي» (Apple Health) علشان تتابع تقدمك داخل Ginger. بنحفظهم على سيرفرات الشركة ومش بنستخدمهم في الإعلانات.';
-const HEALTH_WRITE_TEXT = 'Ginger بيقرأ الخطوات والوزن بس، ومش بيكتب أي بيانات في تطبيق «صحتي».';
+const HEALTH_READ_TEXT = 'بنقرأ خطواتك ووزنك من تطبيق «صحتي» (Apple Health) علشان تتابع تقدمك داخل عالم جينجر. بنحفظهم على سيرفرات الشركة ومش بنستخدمهم في الإعلانات.';
+const HEALTH_WRITE_TEXT = 'عالم جينجر بيقرأ الخطوات والوزن بس، ومش بيكتب أي بيانات في تطبيق «صحتي».';
 
 // Expo project id: run `eas init`, then paste the id it prints between the quotes.
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID || '';

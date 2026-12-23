@@ -94,7 +94,7 @@ class IdealWeightIn(CautionIn):
 
 
 class DailyCaloriesIn(BmiIn):
-    age: int = Field(ge=10, le=100)
+    age: int = Field(ge=18, le=100)
     gender: Gender
     activity_factor: float
 
