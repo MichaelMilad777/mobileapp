@@ -8,6 +8,16 @@
       "developmentClient": true,
       "distribution": "internal"
     },
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://app.doaasohiel.com"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production",
@@ -27,6 +37,10 @@
       "android": {
         "track": "internal",
         "releaseStatus": "draft"
+      },
+      "ios": {
+        "ascAppId": "6851308718",
+        "appleTeamId": "DTR5SKY39W"
       }
     }
   }

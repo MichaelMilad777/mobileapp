@@ -7,8 +7,8 @@ const APP_ID = 'com.ds.ginger';
 const HEALTH_READ_TEXT = 'بنقرأ خطواتك ووزنك من تطبيق «صحتي» (Apple Health) علشان تتابع تقدمك داخل عالم جينجر. بنحفظهم على سيرفرات الشركة ومش بنستخدمهم في الإعلانات.';
 const HEALTH_WRITE_TEXT = 'عالم جينجر بيقرأ الخطوات والوزن بس، ومش بيكتب أي بيانات في تطبيق «صحتي».';
 
-// Expo project id: run `eas init`, then paste the id it prints between the quotes.
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID || '';
+// Expo project id (@michaelmilad777/ginger).
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID || '618f5dc4-40ff-41f2-bf35-28b6022111fc';
 
 const PRIVACY_URL = 'https://app.doaasohiel.com/legal/privacy';
 
