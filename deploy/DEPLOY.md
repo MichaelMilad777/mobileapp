@@ -192,8 +192,9 @@ Set `EXPO_PUBLIC_API_URL=https://app.doaasohiel.com` in `app/.env` for the mobil
 Apple and Google reviewers cannot receive the WhatsApp code. One dedicated phone can sign in with a
 fixed code; v2 is not asked to send anything for it.
 
-1. Choose the number: a mobile the company owns (01XXXXXXXXX) that no customer or staff account uses.
-   Do not invent one: it could belong to a real person.
+1. Make the number: 019 and 8 random digits, e.g. from
+   `python3 -c "import secrets;print(f'019{secrets.randbelow(10**8):08d}')"`. No operator uses 019, so it
+   cannot belong to a person; the server refuses a real number here.
 2. Make a code: `python3 -c "import secrets;print(f'{secrets.randbelow(10**6):06d}')"`
 3. Add `REVIEW_PHONE=` and `REVIEW_OTP=` to `/etc/ginger/ginger.env`, then `systemctl restart ginger`.
 4. Sign in once from the app with them, fill the profile with made-up data, and give the account a

@@ -10,7 +10,7 @@ from .. import clock, security
 from ..deps import get_config, get_db, get_v2
 from ..errors import AppError
 from ..models import OtpCode, PushToken, RefreshToken, User
-from ..phones import normalize_phone, to_e164
+from ..phones import normalize_phone, normalize_review_phone, to_e164
 from ..schemas import LogoutIn, OtpVerifyIn, PhoneIn, RefreshIn
 from ..serializers import user_out
 from ..v2_client import V2Error
@@ -24,8 +24,12 @@ OTP_MAX_SENDS = 3
 OTP_MAX_ATTEMPTS = 5
 
 
-def _phone(raw: str) -> str:
+def _phone(raw: str, config) -> str:
     phone = normalize_phone(raw)
+    if phone is None:
+        made_up = normalize_review_phone(raw)
+        if made_up is not None and config.is_review_login(made_up):
+            return made_up
     if phone is None:
         raise AppError(422, "رقم الموبايل غير صحيح. اكتب رقم مصري زي 01012345678.")
     return phone
@@ -34,7 +38,7 @@ def _phone(raw: str) -> str:
 @router.post("/otp/request", status_code=204)
 async def request_otp(body: PhoneIn, db: AsyncSession = Depends(get_db), v2=Depends(get_v2),
                       config=Depends(get_config)):
-    phone = _phone(body.phone)
+    phone = _phone(body.phone, config)
     now = clock.now()
     review = config.is_review_login(phone)
     # The review code goes through the same storage, expiry, attempt and send limits as a real one.
@@ -74,7 +78,7 @@ async def _issue_tokens(db: AsyncSession, secret: str, user_id: int) -> dict:
 
 @router.post("/otp/verify")
 async def verify_otp(body: OtpVerifyIn, db: AsyncSession = Depends(get_db), config=Depends(get_config)):
-    phone = _phone(body.phone)
+    phone = _phone(body.phone, config)
     now = clock.now()
     wrong = AppError(400, "الكود غير صحيح أو انتهت صلاحيته.")
     row = await db.scalar(select(OtpCode).where(OtpCode.normalized_phone == phone)

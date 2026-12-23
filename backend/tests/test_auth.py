@@ -98,7 +98,7 @@ async def test_refresh_and_access_expiry(user, client, time):
     assert r.status_code == 401
 
 
-REVIEW = {"review_phone": "+201500000000", "review_otp": "482913"}
+REVIEW = {"review_phone": "+201900000000", "review_otp": "482913"}
 
 
 def _enable_review(app, **values):
@@ -108,7 +108,7 @@ def _enable_review(app, **values):
 
 async def test_review_login_sends_nothing_and_accepts_only_its_code(app, client, caplog):
     _enable_review(app, **REVIEW)
-    phone = "01500000000"
+    phone = "01900000000"
     assert (await _request(client, phone)).status_code == 204
     assert app.state.v2.sent_otps == []
 
@@ -124,7 +124,7 @@ async def test_review_login_sends_nothing_and_accepts_only_its_code(app, client,
 
 async def test_review_login_is_rate_limited(app, client):
     _enable_review(app, **REVIEW)
-    phone = "01500000000"
+    phone = "01900000000"
     await _request(client, phone)
     for _ in range(5):
         r = await client.post("/auth/otp/verify", json={"phone": phone, "code": "000000"})
@@ -139,16 +139,18 @@ async def test_review_login_leaves_other_phones_alone(app, client):
     _enable_review(app, **REVIEW)
     await _request(client)
     assert app.state.v2.sent_otps[-1][0] == PHONE
+    # Other made-up numbers stay invalid.
+    assert (await _request(client, "01900000001")).status_code == 422
 
 
-@pytest.mark.parametrize("values", [{}, {"review_phone": "01500000000"}, {"review_otp": "482913"}])
+@pytest.mark.parametrize("values", [{}, {"review_phone": "01900000000"}, {"review_otp": "482913"}])
 async def test_review_login_needs_both_settings(app, client, values):
     _enable_review(app, **values)
-    await _request(client, "01500000000")
-    assert app.state.v2.sent_otps[-1][0] == "01500000000"
+    assert (await _request(client, "01900000000")).status_code == 422
+    assert app.state.v2.sent_otps == []
 
 
-@pytest.mark.parametrize("values", [{"review_phone": "123"}, {"review_otp": "12345"}, {"review_otp": "abcdef"}])
+@pytest.mark.parametrize("values", [{"review_phone": "123"}, {"review_phone": "01012345678"}, {"review_otp": "12345"}, {"review_otp": "abcdef"}])
 def test_review_settings_are_validated(values):
     with pytest.raises(ValueError):
         Settings(_env_file=None, jwt_secret="x" * 40, **values)

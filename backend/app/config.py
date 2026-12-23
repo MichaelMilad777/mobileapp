@@ -3,7 +3,7 @@ from functools import lru_cache
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from .phones import normalize_phone
+from .phones import normalize_review_phone
 
 
 class Settings(BaseSettings):
@@ -39,9 +39,9 @@ class Settings(BaseSettings):
     def _review_phone(cls, value: str) -> str:
         if not value.strip():
             return ""
-        phone = normalize_phone(value)
+        phone = normalize_review_phone(value)
         if phone is None:
-            raise ValueError("REVIEW_PHONE must be an Egyptian mobile number, e.g. 01XXXXXXXXX")
+            raise ValueError("REVIEW_PHONE must be a made-up 11-digit number starting 013, 014 or 016 to 019")
         return phone
 
     @field_validator("review_otp")
