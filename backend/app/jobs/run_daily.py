@@ -6,11 +6,9 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from .. import clock, crm_entitlement, notifications
-from ..config import get_settings
-from ..db import make_engine, make_sessionmaker
 from ..models import Subscription, User
 from ..push import make_pusher
-from ..v2_client import FakeV2Client, V2Client
+from . import job_context
 
 log = logging.getLogger("app.jobs")
 
@@ -80,15 +78,8 @@ async def run(sessionmaker, pusher, v2=None) -> dict:
 
 
 async def main() -> None:
-    logging.basicConfig(level=logging.INFO)
-    settings = get_settings()
-    engine = make_engine(settings.database_url)
-    v2 = FakeV2Client() if settings.v2_fake else V2Client(settings.v2_urls, settings.v2_service_token)
-    try:
-        log.info("run_daily: %s", await run(make_sessionmaker(engine), make_pusher(settings.send_push), v2))
-    finally:
-        await v2.close()
-        await engine.dispose()
+    async with job_context() as (settings, sessionmaker, v2):
+        log.info("run_daily: %s", await run(sessionmaker, make_pusher(settings.send_push), v2))
 
 
 if __name__ == "__main__":

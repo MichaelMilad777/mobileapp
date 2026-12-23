@@ -52,6 +52,9 @@ Tests: `.venv/bin/python -m pytest -q` (SQLite + fake v2; no `.env` needed).
 Daily job (renewal reminders, expiry): `.venv/bin/python -m app.jobs.run_daily`, once a day from cron /
 Windows Task Scheduler, with `backend/` as the working directory (so `.env` is found).
 
+CRM sync (link accounts, company-order packages): `.venv/bin/python -m app.jobs.sync_crm`, every 15 minutes,
+same working directory.
+
 Production (systemd + Apache on cPanel): `../deploy/DEPLOY.md`.
 
 ## Environment

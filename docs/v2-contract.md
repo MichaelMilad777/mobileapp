@@ -31,9 +31,13 @@ history row, `Orders.statuetime`, then `OrdDate` (CRM times are Cairo wall time)
 
 Customer: the one already linked to `app_user_id` (`app_customers`). Otherwise v2 matches the phone on
 `customer_phones` and `Customers.Tel1/Tel2`, skips customers linked to another live account, takes the one
-with the latest delivered order (or the only match) and stores the link as `POST /customers/link` does.
-No match, or several with no delivered order: `cust_code` is null. No customer is created and no CRM table
-is written.
+who owns the most recent order of any kind (any state, also cancelled or returned; soft-deleted orders are
+ignored; most recent by actual creation time, else `OrdDate`), or the only match even without orders, and
+stores the link as `POST /customers/link` does. No match, or several with no order at all: `cust_code` is
+null. No customer is created and no CRM table is written.
+
+The app server calls this at login and `/me`, and also from a job every 15 minutes
+(`python -m app.jobs.sync_crm`), so accounts are linked without the user opening the app.
 
 ## v2 → App server
 
@@ -54,7 +58,8 @@ v2's «مستخدمي التطبيق» screen (`GET /api/app-users`, permission 
 `app_customers` and `Customers`. When the app tables are in their own database, v2 needs the
 `app_subscriptions` view (v2 migration `049`, or `deploy/sql/v2_views.sql`). New app server columns
 (migration `003`): `app_subscriptions.source` (`app` | `crm`), `payment_method` value `crm`,
-`app_users.crm_checked_at` (app server only).
+`app_users.crm_checked_at` (app server only). The user page also reads `app_plan_checks` (view in v2
+migration `050`).
 
 v2 staff screens (permission `app_orders`, `app_cal`) read and write these `app_*` tables directly in the shared MySQL: `app_requests` (reply), `app_chat_messages` (staff messages), `app_weekly_followups`, `app_profile_versions` (view, diff, revert by inserting a new version with `source='crm'`), `app_foods`, `app_meal_alternatives`. The app server never touches CRM tables.
 

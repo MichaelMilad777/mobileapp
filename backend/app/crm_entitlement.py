@@ -26,14 +26,14 @@ def _time(value: str) -> datetime:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
-async def sync(db: AsyncSession, v2, user: User, *, force: bool = False) -> None:
+async def sync(db: AsyncSession, v2, user: User, *, force: bool = False) -> bool:
     """Refresh the CRM package, at most once an hour unless forced. Commits; never raises.
 
-    When v2 cannot answer, the stored state is kept.
+    When v2 cannot answer, the stored state is kept. Returns False if the check failed.
     """
     now = clock.now()
     if not force and user.crm_checked_at and now - user.crm_checked_at < CHECK_EVERY:
-        return
+        return True
     try:
         await db.commit()  # no transaction stays open while waiting for v2
         try:
@@ -48,21 +48,23 @@ async def sync(db: AsyncSession, v2, user: User, *, force: bool = False) -> None
             # Not on every request while v2 is down, but sooner than the normal hour.
             user.crm_checked_at = now - CHECK_EVERY + RETRY_AFTER_FAILURE
             await db.commit()
-            return
+            return False
         await lock_user(db, user.id)
         await db.refresh(user)
         if user.is_deleted:
             await db.commit()
-            return
+            return True
         await _store(db, user.id, total, min(times, default=None), last)
         if cust_code is not None and not user.crm_cust_code:
             user.crm_cust_code = str(cust_code)
         user.crm_checked_at = now
         await db.commit()
+        return True
     except Exception:
         log.exception("CRM package update failed for user %s", user.id)
         await db.rollback()
         await db.refresh(user)
+        return False
 
 
 async def _store(db: AsyncSession, user_id: int, total: float, first: datetime | None,

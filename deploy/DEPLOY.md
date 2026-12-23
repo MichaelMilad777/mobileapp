@@ -151,11 +151,17 @@ before real users see them.
 
 ```sh
 cp /opt/ginger/current/deploy/ginger.service /opt/ginger/current/deploy/ginger-daily.service \
-   /opt/ginger/current/deploy/ginger-daily.timer /etc/systemd/system/
+   /opt/ginger/current/deploy/ginger-daily.timer /opt/ginger/current/deploy/ginger-crm-sync.service \
+   /opt/ginger/current/deploy/ginger-crm-sync.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now ginger ginger-daily.timer
+systemctl enable --now ginger ginger-daily.timer ginger-crm-sync.timer
 systemctl status ginger --no-pager
 ```
+
+`ginger-daily` runs every morning (reminders, expiry). `ginger-crm-sync` runs every 15 minutes: it links
+accounts to their CRM customer by phone and refreshes company-order packages without the user opening
+the app (its first run is also the backfill). It stops early when v2 does not answer. On a server set up
+before this job existed, repeat the `cp` and `systemctl` lines above.
 
 ## 6. Apache
 
@@ -219,7 +225,8 @@ values and restart. A reviewer who tries "delete account" removes it: repeat ste
 journalctl -u ginger -f                 # live
 journalctl -u ginger --since "1 hour ago"
 journalctl -u ginger-daily -n 50
-systemctl list-timers ginger-daily.timer
+systemctl list-timers ginger-daily.timer ginger-crm-sync.timer
+journalctl -u ginger-crm-sync -n 50
 tail -f /var/log/apache2/error_log
 ```
 
@@ -251,12 +258,15 @@ ln -sfn /opt/ginger/releases/<previous> /opt/ginger/current
 systemctl restart ginger
 ```
 
+When rolling back to a release without `app/jobs/sync_crm.py`, also run
+`systemctl disable --now ginger-crm-sync.timer`.
+
 Migrations only add tables and columns, so older code keeps working with the newer database. One exception: code from
 before company-order packages cannot read an active row with `payment_method='crm'`, so when rolling
 back past it, first run
 `mysql ginger -e "UPDATE app_subscriptions SET status='expired' WHERE source='crm'"`
 (the next release restores them at the next check).
 
-To take the app server offline entirely: `systemctl disable --now ginger ginger-daily.timer`, remove
+To take the app server offline entirely: `systemctl disable --now ginger ginger-daily.timer ginger-crm-sync.timer`, remove
 the Apache include, then `/scripts/rebuildhttpdconf && /scripts/restartsrvc_httpd`. v2 is unaffected
 (undelivered webhooks stay in its outbox).

@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import select
 
 from app import clock, tiers
-from app.jobs import run_daily
+from app.jobs import run_daily, sync_crm
 from app.models import Subscription, User
 
 
@@ -182,3 +182,62 @@ async def test_deleting_the_account_ends_the_crm_package(app, user, time):
         "Authorization": f"Bearer {user.tokens['access_token']}", "X-Delete-Token": token})
     assert r.status_code == 204, r.text
     assert [s.status for s in await rows(app)] == ["expired"]
+
+
+async def add_users(app, *checked_ago, deleted=False):
+    """Accounts that never logged in here; None = never checked, else minutes since the last check."""
+    async with app.state.sessionmaker() as db:
+        users = []
+        for ago in checked_ago:
+            n = len(users) + (50 if deleted else 0)
+            users.append(User(phone=f"+2010000000{n:02}", normalized_phone=f"010000000{n:02}", is_deleted=deleted,
+                              crm_checked_at=None if ago is None else clock.now() - timedelta(minutes=ago)))
+            db.add(users[-1])
+        await db.commit()
+        return [u.id for u in users]
+
+
+async def test_sync_job_links_a_user_who_never_opened_the_app(app, time):
+    [user_id] = await add_users(app, None)
+    app.state.v2.entitlement = answer((3000, 1))
+    assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 1, "failed": 0}
+    [sub] = await rows(app, user_id=user_id)
+    assert (sub.source, sub.tier, sub.status) == ("crm", "plus", "active")
+    async with app.state.sessionmaker() as db:
+        assert (await db.get(User, user_id)).crm_cust_code == "7"
+
+
+async def test_sync_job_skips_recent_and_deleted_users_and_takes_never_checked_first(app, time):
+    recent, stale, never = await add_users(app, 30, 120, None)
+    await add_users(app, None, deleted=True)
+    assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 2, "failed": 0}
+    assert app.state.v2.entitlement_calls == [never, stale]
+    assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 0, "failed": 0}
+
+
+async def test_sync_job_stops_after_three_failures_in_a_row(app, time):
+    ids = await add_users(app, None, None, None, None, None)
+    calls = []
+
+    async def down(user_id, phone):
+        calls.append(user_id)
+        raise RuntimeError("v2 is down")
+
+    app.state.v2.crm_entitlement = down
+    assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 0, "failed": 3}
+    assert calls == ids[:3]
+
+
+async def test_sync_job_goes_on_after_a_failure(app, time):
+    ids = await add_users(app, None, None, None, None, None, None)
+    bad, calls = {ids[0], ids[1], ids[3], ids[4]}, []
+
+    async def flaky(user_id, phone):
+        calls.append(user_id)
+        if user_id in bad:
+            raise RuntimeError("boom")
+        return answer()
+
+    app.state.v2.crm_entitlement = flaky
+    assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 2, "failed": 4}
+    assert calls == ids
