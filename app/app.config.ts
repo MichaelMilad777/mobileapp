@@ -38,9 +38,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     versionCode: 1,
     ...(GOOGLE_SERVICES ? { googleServicesFile: GOOGLE_SERVICES } : {}),
     adaptiveIcon: {
-      backgroundColor: '#E8F4EC',
+      backgroundColor: '#2C7653',
       foregroundImage: './assets/android-icon-foreground.png',
-      backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     permissions: ['android.permission.health.READ_STEPS', 'android.permission.health.READ_WEIGHT'],
@@ -55,7 +54,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     ['expo-secure-store', { faceIDPermission: false }],
     'expo-font',
-    'expo-notifications',
+    ['expo-notifications', { icon: './assets/notification-icon.png', color: '#2C7653' }],
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 180, backgroundColor: '#2C7653' }],
     'expo-web-browser',
     ['expo-localization', { supportsRTL: true, forcesRTL: true }],
     // Health Connect requires Android 8 (API 26) or newer.
