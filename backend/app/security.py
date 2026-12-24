@@ -9,6 +9,7 @@ from . import clock
 
 ACCESS_TTL = timedelta(minutes=30)
 REFRESH_TTL = timedelta(days=60)
+REFRESH_GRACE = timedelta(minutes=1)  # a replaced refresh token still works: the reply may have been lost
 DELETE_TTL = timedelta(minutes=10)
 
 

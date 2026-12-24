@@ -136,11 +136,16 @@ async def refresh(body: RefreshIn, db: AsyncSession = Depends(get_db), config=De
     invalid = AppError(401, "سجّل الدخول من جديد.")
     row = await db.scalar(select(RefreshToken).where(
         RefreshToken.token_hash == security.hash_token(body.refresh_token)))
-    if row is None or row.expires_at <= clock.now():
+    now = clock.now()
+    if row is None or row.expires_at <= now:
         raise invalid
-    revoked = await db.execute(update(RefreshToken).where(
-        RefreshToken.id == row.id, RefreshToken.revoked_at.is_(None)).values(revoked_at=clock.now()))
-    if revoked.rowcount != 1:
+    # The first use starts the grace period; later uses do not extend it.
+    await db.execute(update(RefreshToken).where(
+        RefreshToken.id == row.id, RefreshToken.revoked_at.is_(None)).values(revoked_at=now))
+    usable = await db.scalar(select(RefreshToken.id).where(
+        RefreshToken.id == row.id, RefreshToken.expires_at > now,
+        RefreshToken.revoked_at > now - security.REFRESH_GRACE).with_for_update())  # latest row, not the snapshot
+    if usable is None:
         raise invalid
     user = await db.get(User, row.user_id)
     if user is None or user.is_blocked:
@@ -155,7 +160,7 @@ async def logout(body: LogoutIn, db: AsyncSession = Depends(get_db)):
     row = await db.scalar(select(RefreshToken).where(
         RefreshToken.token_hash == security.hash_token(body.refresh_token), RefreshToken.revoked_at.is_(None)))
     if row:
-        row.revoked_at = clock.now()
+        row.revoked_at = row.expires_at = clock.now()  # expired too: no grace period after a logout
         if body.expo_token:  # stop pushes to a signed-out device
             await db.execute(delete(PushToken).where(
                 PushToken.user_id == row.user_id, PushToken.expo_token == body.expo_token))

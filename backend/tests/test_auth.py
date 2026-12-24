@@ -85,9 +85,22 @@ async def test_refresh_rotates_and_logout_revokes(user, client, time):
     old = user.tokens["refresh_token"]
     new = (await client.post("/auth/refresh", json={"refresh_token": old})).json()["refresh_token"]
     assert new != old
+    time.advance(seconds=61)
     assert (await client.post("/auth/refresh", json={"refresh_token": old})).status_code == 401
     assert (await client.post("/auth/logout", json={"refresh_token": new})).status_code == 204
     assert (await client.post("/auth/refresh", json={"refresh_token": new})).status_code == 401
+
+
+async def test_refresh_reply_lost_works_again_for_a_minute(user, client, time):
+    old = {"refresh_token": user.tokens["refresh_token"]}
+    assert (await client.post("/auth/refresh", json=old)).status_code == 200
+    time.advance(seconds=40)
+    again = await client.post("/auth/refresh", json=old)
+    assert again.status_code == 200
+    assert (await client.post("/auth/refresh", json={
+        "refresh_token": again.json()["refresh_token"]})).status_code == 200
+    time.advance(seconds=21)  # the second use did not extend the minute
+    assert (await client.post("/auth/refresh", json=old)).status_code == 401
 
 
 async def test_refresh_and_access_expiry(user, client, time):

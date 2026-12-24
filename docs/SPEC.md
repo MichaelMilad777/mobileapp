@@ -72,7 +72,7 @@ Auth
 - `POST /auth/otp/request {phone}` → 204. Calls V2 `send_otp`.
 - `POST /auth/otp/verify {phone, code}` → `{access_token, refresh_token, user, is_new}`. With `purpose:"delete_account"` → `{delete_token, expires_in}` (10 min).
 - `DELETE /me` + header `X-Delete-Token`: delete personal `app_*` rows, anonymize `app_users`, keep `app_subscriptions`. CRM untouched.
-- `POST /auth/refresh {refresh_token}` → new pair (rotate). `POST /auth/logout {refresh_token, expo_token?}`.
+- `POST /auth/refresh {refresh_token}` → new pair (rotate; the replaced token still works for 1 minute, in case the reply was lost). `POST /auth/logout {refresh_token, expo_token?}`.
 
 Me / profile
 - `GET /me` → user, current profile, effective tier, `tier_source` (`app`, `crm` or null; a tie counts as `app`), active subscriptions (each with `source`), crm_linked.
