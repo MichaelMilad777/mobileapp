@@ -1,4 +1,4 @@
-# /etc/systemd/system/ginger-daily.service: renewal reminders and subscription expiry.
+# /etc/systemd/system/ginger-daily.service: linked accounts' packages, renewal reminders and subscription expiry.
 [Unit]
 Description=Ginger daily job
 After=network-online.target mariadb.service mysqld.service

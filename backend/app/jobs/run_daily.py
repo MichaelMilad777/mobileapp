@@ -1,14 +1,14 @@
-"""Renewal reminders and expiry. Run once a day: python -m app.jobs.run_daily"""
+"""Recalculate linked accounts' packages, then renewal reminders and expiry.
+Run once a day: python -m app.jobs.run_daily"""
 import asyncio
 import logging
-from datetime import timedelta
 
 from sqlalchemy import select
 
-from .. import clock, crm_entitlement, notifications
+from .. import clock, notifications
 from ..models import Subscription, User
 from ..push import make_pusher
-from . import job_context
+from . import job_context, sync_accounts
 
 log = logging.getLogger("app.jobs")
 
@@ -31,16 +31,9 @@ def _stage(days_left: int) -> str | None:
 
 
 async def refresh_crm(sessionmaker, v2) -> None:
-    """Re-check company packages close to their end, so a newer delivery is not reported as a renewal."""
-    async with sessionmaker() as db:
-        user_ids = list(await db.scalars(select(Subscription.user_id).where(
-            Subscription.source == "crm", Subscription.status == "active",
-            Subscription.ends_at <= clock.now() + timedelta(days=8))))
-    for user_id in user_ids:
-        async with sessionmaker() as db:
-            user = await db.get(User, user_id)
-            if user is not None and not user.is_deleted:
-                await crm_entitlement.sync(db, v2, user, force=True)
+    """Re-check every linked account, before reminding, so a newer delivery is not reported as a renewal."""
+    result = await sync_accounts(sessionmaker, v2, "run_daily", User.crm_cust_code.is_not(None))
+    log.info("run_daily: CRM %s", result)
 
 
 async def run(sessionmaker, pusher, v2=None) -> dict:

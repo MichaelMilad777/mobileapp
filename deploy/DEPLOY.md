@@ -158,10 +158,11 @@ systemctl enable --now ginger ginger-daily.timer ginger-crm-sync.timer
 systemctl status ginger --no-pager
 ```
 
-`ginger-daily` runs every morning (reminders, expiry). `ginger-crm-sync` runs every 15 minutes: it links
-accounts to their CRM customer by phone and refreshes company-order packages without the user opening
-the app (its first run is also the backfill). It stops early when v2 does not answer. On a server set up
-before this job existed, repeat the `cp` and `systemctl` lines above.
+`ginger-daily` runs every morning: it recalculates the company-order packages of linked accounts, then
+reminders and expiry. `ginger-crm-sync` runs every 15 minutes, for new and unlinked accounts only: it
+links them to their CRM customer by phone and gives them their package without the user opening the app
+(its first run is also the backfill). Both stop checking early when v2 does not answer. On a server set
+up before this job existed, repeat the `cp` and `systemctl` lines above.
 
 ## 6. Apache
 

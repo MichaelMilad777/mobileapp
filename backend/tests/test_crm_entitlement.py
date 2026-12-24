@@ -184,13 +184,42 @@ async def test_deleting_the_account_ends_the_crm_package(app, user, time):
     assert [s.status for s in await rows(app)] == ["expired"]
 
 
-async def add_users(app, *checked_ago, deleted=False):
+async def test_daily_job_refreshes_linked_accounts_far_from_their_end(app, user, time):
+    v2 = app.state.v2
+    v2.entitlement = answer((1500, 1))
+    await me(user, time)
+    v2.entitlement = answer((5000, 1))
+    await run_daily.run(app.state.sessionmaker, app.state.pusher, v2)
+    assert [(s.tier, s.status) for s in await rows(app)] == [("vip", "active")]
+
+
+async def test_daily_job_gives_a_linked_account_its_first_package(app, time):
+    [user_id] = await add_users(app, 5, cust_code="7")
+    app.state.v2.entitlement = answer((1500, 1))
+    await run_daily.run(app.state.sessionmaker, app.state.pusher, app.state.v2)
+    [sub] = await rows(app, user_id=user_id)
+    assert (sub.tier, sub.status) == ("pro", "active")
+
+
+async def test_daily_job_reminds_and_expires_when_v2_is_down(app, user, time):
+    v2 = app.state.v2
+    v2.entitlement = answer((1500, 25))
+    await me(user, time)
+    v2.fail = True
+    job = (app.state.sessionmaker, app.state.pusher, v2)
+    assert await run_daily.run(*job) == {"reminders": 1, "expired": 0}
+    time.advance(days=6)
+    assert await run_daily.run(*job) == {"reminders": 0, "expired": 1}
+
+
+async def add_users(app, *checked_ago, deleted=False, cust_code=None):
     """Accounts that never logged in here; None = never checked, else minutes since the last check."""
     async with app.state.sessionmaker() as db:
         users = []
         for ago in checked_ago:
             n = len(users) + (50 if deleted else 0)
             users.append(User(phone=f"+2010000000{n:02}", normalized_phone=f"010000000{n:02}", is_deleted=deleted,
+                              crm_cust_code=cust_code,
                               crm_checked_at=None if ago is None else clock.now() - timedelta(minutes=ago)))
             db.add(users[-1])
         await db.commit()
@@ -207,12 +236,19 @@ async def test_sync_job_links_a_user_who_never_opened_the_app(app, time):
         assert (await db.get(User, user_id)).crm_cust_code == "7"
 
 
-async def test_sync_job_skips_recent_and_deleted_users_and_takes_never_checked_first(app, time):
-    recent, stale, never = await add_users(app, 30, 120, None)
+async def test_sync_job_skips_deleted_users_and_takes_never_checked_first(app, time):
+    recent, stale, never = await add_users(app, 5, 120, None)
     await add_users(app, None, deleted=True)
-    assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 2, "failed": 0}
-    assert app.state.v2.entitlement_calls == [never, stale]
+    app.state.v2.entitlement = answer(cust_code=None)  # not found in the CRM: stays unlinked
+    assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 3, "failed": 0}
+    assert app.state.v2.entitlement_calls == [never, stale, recent]
+    assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 3, "failed": 0}
+
+
+async def test_sync_job_leaves_linked_accounts_alone(app, time):
+    await add_users(app, None, cust_code="7")
     assert await sync_crm.run(app.state.sessionmaker, app.state.v2) == {"checked": 0, "failed": 0}
+    assert app.state.v2.entitlement_calls == []
 
 
 async def test_sync_job_stops_after_three_failures_in_a_row(app, time):

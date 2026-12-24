@@ -36,8 +36,9 @@ ignored; most recent by actual creation time, else `OrdDate`), or the only match
 stores the link as `POST /customers/link` does. No match, or several with no order at all: `cust_code` is
 null. No customer is created and no CRM table is written.
 
-The app server calls this at login and `/me`, and also from a job every 15 minutes
-(`python -m app.jobs.sync_crm`), so accounts are linked without the user opening the app.
+The app server calls this at login and `/me`, and also from two jobs: every 15 minutes for accounts not
+linked yet (`python -m app.jobs.sync_crm`), so they are linked without the user opening the app, and once
+a day for linked accounts (`python -m app.jobs.run_daily`) to recalculate their packages.
 
 ## v2 → App server
 

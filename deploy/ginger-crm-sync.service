@@ -1,4 +1,4 @@
-# /etc/systemd/system/ginger-crm-sync.service: link accounts to CRM customers and refresh their packages.
+# /etc/systemd/system/ginger-crm-sync.service: link new and unlinked accounts to CRM customers.
 [Unit]
 Description=Ginger CRM sync
 After=network-online.target mariadb.service mysqld.service
