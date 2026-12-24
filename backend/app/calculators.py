@@ -1,12 +1,14 @@
 """Pure functions. Results are guidance only."""
 
 ACTIVITY_FACTORS = (1.2, 1.375, 1.55, 1.725, 1.9)
+NO_DISEASES = "لا يوجد"  # what the app sends when the user picks "no diseases"
 CAUTION_NOTE = "الحساب ده استرشادي، ولحالتك يُفضَّل الرجوع لمختص قبل أي نظام."
 
 
 def caution_note(*, pregnant: bool = False, breastfeeding: bool = False,
                  diseases: str | None = None, daily_medications: str | None = None) -> str | None:
-    if pregnant or breastfeeding or (diseases or "").strip() or (daily_medications or "").strip():
+    has_disease = (diseases or "").strip() not in ("", NO_DISEASES)
+    if pregnant or breastfeeding or has_disease or (daily_medications or "").strip():
         return CAUTION_NOTE
     return None
 

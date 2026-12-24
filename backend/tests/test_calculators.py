@@ -20,6 +20,8 @@ def test_calorie_floor():
 def test_caution_note():
     assert calc.caution_note() is None
     assert calc.caution_note(diseases="  ") is None
+    assert calc.caution_note(diseases="لا يوجد") is None
+    assert calc.caution_note(diseases="لا يوجد", daily_medications="x") == calc.CAUTION_NOTE
     for kw in ({"pregnant": True}, {"breastfeeding": True}, {"diseases": "سكر"}, {"daily_medications": "x"}):
         assert calc.caution_note(**kw) == calc.CAUTION_NOTE
 
@@ -29,6 +31,9 @@ async def test_endpoints(app, user):
     r = await user.call("POST", "/calc/daily-calories", json=body)
     assert r.status_code == 200 and r.json()["caution_note"] is None
     assert (await user.call("POST", "/calc/daily-calories", json={**body, "activity_factor": 2})).status_code == 422
+    await user.profile(diseases="لا يوجد")
+    r = await user.call("POST", "/calc/bmi", json={"weight_kg": 80, "height_cm": PROFILE["height_cm"]})
+    assert r.json()["caution_note"] is None
     # A health flag in the saved profile is enough.
     await user.profile(diseases="ضغط")
     r = await user.call("POST", "/calc/bmi", json={"weight_kg": 80, "height_cm": PROFILE["height_cm"]})

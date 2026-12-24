@@ -7,7 +7,9 @@ import { keys, useMe } from '../api/hooks';
 import type { Gender, MaritalStatus, Profile } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { LegalLinks } from '../components/LegalLinks';
-import { Button, Card, Checkbox, Chips, ErrorText, Input, Picker, QueryState, Screen, Txt } from '../components/ui';
+import { SearchablePicker } from '../components/SearchablePicker';
+import { Button, Card, Checkbox, Chips, ErrorText, Input, MultiChips, QueryState, Screen, Txt } from '../components/ui';
+import { DISEASE_OPTIONS, OTHER, OTHER_MAX, parseDiseases, serializeDiseases, toggleDisease } from '../utils/diseases';
 import { inRange, parseNumber } from '../utils/format';
 
 export default function ProfileWizard() {
@@ -45,7 +47,9 @@ function Wizard({ initial }: { initial: Profile | null }) {
   const [breastfeedingMonths, setBreastfeedingMonths] = useState(
     initial?.breastfeeding_months != null ? String(initial.breastfeeding_months) : '',
   );
-  const [diseases, setDiseases] = useState(initial?.diseases ?? '');
+  const [savedDiseases] = useState(() => parseDiseases(initial?.diseases ?? ''));
+  const [diseases, setDiseases] = useState(savedDiseases.selected);
+  const [otherDisease, setOtherDisease] = useState(savedDiseases.otherText);
   const [medications, setMedications] = useState(initial?.daily_medications ?? '');
   const [governorate, setGovernorate] = useState<number | null>(initial?.governorate_id ?? null);
   const [area, setArea] = useState<number | null>(initial?.area_id ?? null);
@@ -65,10 +69,13 @@ function Wizard({ initial }: { initial: Profile | null }) {
   const heightN = parseNumber(height);
   const monthsN = parseNumber(breastfeedingMonths);
   const female = gender === 'female';
+  const hasOtherDisease = diseases.includes(OTHER);
+  const diseasesValid = diseases.length > 0 && (!hasOtherDisease || otherDisease.trim().length > 0);
 
   const stepValid = [
     inRange(ageN, 18, 100) && Number.isInteger(ageN) && gender !== null && inRange(weightN, 30, 350) && inRange(heightN, 100, 230) && marital !== null,
-    !female || ((!pregnant || pregnancyMonth !== null) && (!breastfeeding || (inRange(monthsN, 0, 48) && Number.isInteger(monthsN)))),
+    diseasesValid &&
+      (!female || ((!pregnant || pregnancyMonth !== null) && (!breastfeeding || (inRange(monthsN, 0, 48) && Number.isInteger(monthsN))))),
     governorate !== null && area !== null && address.trim().length >= 5 && consent,
   ][step];
 
@@ -84,7 +91,7 @@ function Wizard({ initial }: { initial: Profile | null }) {
         pregnancy_month: female && pregnant ? pregnancyMonth : null,
         breastfeeding: female && breastfeeding,
         breastfeeding_months: female && breastfeeding ? monthsN : null,
-        diseases: diseases.trim(),
+        diseases: serializeDiseases(diseases, otherDisease),
         daily_medications: medications.trim(),
         governorate_id: governorate!,
         area_id: area!,
@@ -157,7 +164,22 @@ function Wizard({ initial }: { initial: Profile | null }) {
               ) : null}
             </>
           ) : null}
-          <Input label="أمراض أو مشاكل صحية (سيبها فاضية لو مفيش)" value={diseases} onChangeText={setDiseases} multiline maxLength={1000} />
+          <MultiChips
+            label="أمراض أو مشاكل صحية (ممكن تختار أكتر من واحد)"
+            options={DISEASE_OPTIONS}
+            selected={diseases}
+            onToggle={(choice) => setDiseases(toggleDisease(diseases, choice))}
+          />
+          {hasOtherDisease ? (
+            <Input
+              label="اكتب المرض أو المشكلة الصحية"
+              value={otherDisease}
+              onChangeText={setOtherDisease}
+              multiline
+              // Older free-text answers can be longer than the limit; don't cut them.
+              maxLength={Math.max(OTHER_MAX, savedDiseases.otherText.length)}
+            />
+          ) : null}
           <Input label="أدوية بتاخدها يومياً (سيبها فاضية لو مفيش)" value={medications} onChangeText={setMedications} multiline maxLength={1000} />
         </>
       ) : null}
@@ -166,7 +188,7 @@ function Wizard({ initial }: { initial: Profile | null }) {
         <>
           <ErrorText error={governorates.error ?? areas.error} />
           {governorates.error ? <Button title="جرّب تاني" kind="secondary" onPress={() => void governorates.refetch()} /> : null}
-          <Picker
+          <SearchablePicker
             label="المحافظة"
             placeholder="اختار المحافظة"
             options={governorates.data ?? []}
@@ -177,7 +199,7 @@ function Wizard({ initial }: { initial: Profile | null }) {
               if (id !== governorate) setArea(null);
             }}
           />
-          <Picker
+          <SearchablePicker
             label="المنطقة"
             placeholder="اختار المنطقة"
             options={areas.data ?? []}

@@ -1,7 +1,6 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   I18nManager,
   KeyboardAvoidingView,
   Modal,
@@ -163,66 +162,47 @@ export function Chips<T extends string | number | boolean>({
   );
 }
 
+/** Chips where several can be on at once; the caller decides what a tap does to the selection. */
+export function MultiChips<T extends string>({
+  label,
+  options,
+  selected,
+  onToggle,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  selected: T[];
+  onToggle: (value: T) => void;
+}) {
+  return (
+    <View style={styles.field}>
+      <Txt variant="small">{label}</Txt>
+      <View style={styles.chips}>
+        {options.map((o) => {
+          const checked = selected.includes(o.value);
+          return (
+            <Pressable
+              key={o.value}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked }}
+              onPress={() => onToggle(o.value)}
+              style={[styles.chip, checked && styles.chipSelected]}
+            >
+              <Txt style={checked ? styles.chipTextSelected : undefined}>{o.label}</Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function Checkbox({ checked, label, onChange }: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => onChange(!checked)} style={styles.checkRow}>
       <View style={[styles.checkbox, checked && styles.checkboxOn]}>{checked ? <Txt style={styles.checkMark}>✓</Txt> : null}</View>
       <Txt style={styles.flex}>{label}</Txt>
     </Pressable>
-  );
-}
-
-export function Picker({
-  label,
-  placeholder,
-  options,
-  value,
-  onChange,
-  disabled,
-  loading,
-}: {
-  label: string;
-  placeholder: string;
-  options: { id: number; name: string }[];
-  value: number | null;
-  onChange: (id: number) => void;
-  disabled?: boolean;
-  loading?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find((o) => o.id === value);
-  return (
-    <View style={styles.field}>
-      <Txt variant="small">{label}</Txt>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        disabled={disabled}
-        onPress={() => setOpen(true)}
-        style={[styles.input, styles.pickerBox, disabled && styles.pressed]}
-      >
-        <Txt variant={selected ? 'body' : 'muted'}>{loading ? 'جاري التحميل...' : (selected?.name ?? placeholder)}</Txt>
-      </Pressable>
-      <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
-        <FlatList
-          data={options}
-          keyExtractor={(o) => String(o.id)}
-          style={styles.pickerList}
-          renderItem={({ item }) => (
-            <Pressable
-              style={styles.pickerItem}
-              onPress={() => {
-                onChange(item.id);
-                setOpen(false);
-              }}
-            >
-              <Txt>{item.name}</Txt>
-            </Pressable>
-          )}
-          ListEmptyComponent={<Txt variant="muted">مفيش اختيارات متاحة.</Txt>}
-        />
-      </Sheet>
-    </View>
   );
 }
 
@@ -365,9 +345,6 @@ const styles = StyleSheet.create({
   },
   checkboxOn: { backgroundColor: colors.primary },
   checkMark: { color: colors.white, fontFamily: fonts.bold, lineHeight: 22 },
-  pickerBox: { justifyContent: 'center' },
-  pickerList: { maxHeight: 360 },
-  pickerItem: { minHeight: sizes.touch, justifyContent: 'center', borderBottomWidth: 1, borderColor: colors.border },
   backdrop: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.bg,
